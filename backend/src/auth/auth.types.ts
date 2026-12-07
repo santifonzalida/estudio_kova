@@ -1,0 +1,50 @@
+import { User } from '../users/entities/user.entity';
+
+/** Contenido del access token (JWT). */
+export interface JwtPayload {
+  sub: string;
+  email: string;
+  roles: string[];
+  permissions: string[];
+}
+
+/** Usuario autenticado disponible en req.user (ver @CurrentUser). */
+export interface AuthUser {
+  id: string;
+  email: string;
+  roles: string[];
+  permissions: string[];
+}
+
+/** Datos del usuario que se devuelven al frontend. */
+export interface UserProfile {
+  id: string;
+  email: string;
+  nombre: string;
+  apellido: string;
+  roles: string[];
+  permissions: string[];
+}
+
+export interface Session {
+  accessToken: string;
+  refreshToken: string;
+  refreshExpiresAt: Date;
+  user: UserProfile;
+}
+
+export function toUserProfile(user: User): UserProfile {
+  const roles = user.roles ?? [];
+  return {
+    id: user.id,
+    email: user.email,
+    nombre: user.nombre,
+    apellido: user.apellido,
+    roles: roles.map((r) => r.name),
+    permissions: [
+      ...new Set(
+        roles.flatMap((r) => (r.permissions ?? []).map((p) => p.name)),
+      ),
+    ],
+  };
+}

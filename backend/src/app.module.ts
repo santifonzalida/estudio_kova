@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AuthModule } from './auth/auth.module';
 import { RolesModule } from './roles/roles.module';
 import { UsersModule } from './users/users.module';
 
@@ -22,8 +24,11 @@ import { UsersModule } from './users/users.module';
         synchronize: config.get<string>('DB_SYNCHRONIZE') === 'true',
       }),
     }),
+    // Límite global por IP: 100 requests por minuto (auth tiene uno más estricto)
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
     UsersModule,
     RolesModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],

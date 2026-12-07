@@ -36,6 +36,10 @@ export class UsersService {
     return saved;
   }
 
+  findAll(): Promise<User[]> {
+    return this.users.find({ order: { createdAt: 'ASC' } });
+  }
+
   findById(id: string): Promise<User | null> {
     return this.users.findOne({ where: { id } });
   }
