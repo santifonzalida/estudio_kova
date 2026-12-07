@@ -1,0 +1,84 @@
+<main class="flex min-h-dvh items-center justify-center bg-stone-100 px-4">
+  <form
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    novalidate
+    class="w-full max-w-sm space-y-5 rounded-2xl bg-white p-8 shadow-sm"
+  >
+    <div class="space-y-1">
+      <h1 class="text-2xl font-semibold text-stone-900">Crear cuenta</h1>
+      <p class="text-sm text-stone-500">Estudio Kova</p>
+    </div>
+
+    @if (error()) {
+      <p role="alert" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ error() }}</p>
+    }
+
+    <div class="grid grid-cols-2 gap-3">
+      <label class="block space-y-1">
+        <span class="text-sm font-medium text-stone-700">Nombre</span>
+        <input
+          formControlName="nombre"
+          autocomplete="given-name"
+          class="w-full rounded-lg border border-stone-300 px-3 py-2 outline-none focus:border-stone-900"
+        />
+        @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
+          <span class="text-xs text-red-600">Requerido.</span>
+        }
+      </label>
+
+      <label class="block space-y-1">
+        <span class="text-sm font-medium text-stone-700">Apellido</span>
+        <input
+          formControlName="apellido"
+          autocomplete="family-name"
+          class="w-full rounded-lg border border-stone-300 px-3 py-2 outline-none focus:border-stone-900"
+        />
+        @if (form.controls.apellido.touched && form.controls.apellido.invalid) {
+          <span class="text-xs text-red-600">Requerido.</span>
+        }
+      </label>
+    </div>
+
+    <label class="block space-y-1">
+      <span class="text-sm font-medium text-stone-700">Email</span>
+      <input
+        type="email"
+        formControlName="email"
+        autocomplete="email"
+        class="w-full rounded-lg border border-stone-300 px-3 py-2 outline-none focus:border-stone-900"
+      />
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <span class="text-xs text-red-600">Ingresá un email válido.</span>
+      }
+    </label>
+
+    <label class="block space-y-1">
+      <span class="text-sm font-medium text-stone-700">Contraseña</span>
+      <input
+        type="password"
+        formControlName="password"
+        autocomplete="new-password"
+        class="w-full rounded-lg border border-stone-300 px-3 py-2 outline-none focus:border-stone-900"
+      />
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <span class="text-xs text-red-600">Entre 8 y 72 caracteres.</span>
+      } @else {
+        <span class="text-xs text-stone-500">Mínimo 8 caracteres.</span>
+      }
+    </label>
+
+    <button
+      type="submit"
+      [disabled]="loading()"
+      class="w-full rounded-lg bg-stone-900 px-4 py-2 font-medium text-white hover:bg-stone-700 disabled:opacity-50"
+    >
+      {{ loading() ? 'Creando cuenta…' : 'Crear cuenta' }}
+    </button>
+
+    <p class="text-center text-sm text-stone-500">
+      ¿Ya tenés cuenta?
+      <a routerLink="/login" class="font-medium text-stone-900 underline">Iniciá sesión</a>
+    </p>
+  </form>
+</main>
