@@ -1,13 +1,16 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import { DataSource } from 'typeorm';
 import { AppModule } from '../app.module';
 import { ROLE_ADMIN } from '../roles/roles.constants';
 import { RolesService } from '../roles/roles.service';
 import { UsersService } from '../users/users.service';
+import { seedCatalogo } from './seed-catalogo';
 
 /**
- * Sincroniza roles/permisos por defecto y crea el primer admin.
+ * Sincroniza roles/permisos por defecto, crea el primer admin y carga el
+ * catálogo base (categorías y la Clase de Pilates).
  * Idempotente: se puede correr varias veces sin duplicar datos.
  *   npm run seed
  */
@@ -47,6 +50,13 @@ async function seed() {
       );
       logger.log(`Admin ${email} creado`);
     }
+
+    const creados = await seedCatalogo(app.get(DataSource));
+    logger.log(
+      creados.length
+        ? `Catálogo: creado ${creados.join(', ')}`
+        : 'Catálogo base ya cargado',
+    );
   } finally {
     await app.close();
   }

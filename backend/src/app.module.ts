@@ -1,10 +1,16 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
+import { CatalogoModule } from './catalogo/catalogo.module';
+import { ClasesModule } from './clases/clases.module';
+import { connectionOptions, MIGRATIONS_GLOB } from './database/data-source';
+import { ProfesionalesModule } from './profesionales/profesionales.module';
+import { ReservasModule } from './reservas/reservas.module';
 import { RolesModule } from './roles/roles.module';
 import { UsersModule } from './users/users.module';
 
@@ -14,21 +20,25 @@ import { UsersModule } from './users/users.module';
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        type: 'postgres',
-        host: config.get<string>('DB_HOST', 'localhost'),
-        port: config.get<number>('DB_PORT', 5432),
-        username: config.get<string>('DB_USERNAME'),
-        password: config.get<string>('DB_PASSWORD'),
-        database: config.get<string>('DB_NAME', 'estudio_kova'),
+        ...connectionOptions(),
         autoLoadEntities: true,
-        synchronize: config.get<string>('DB_SYNCHRONIZE') === 'true',
+        // El esquema se maneja solo con migraciones (src/database/migrations).
+        synchronize: false,
+        migrations: [MIGRATIONS_GLOB],
+        migrationsRun:
+          config.get<string>('DB_MIGRATIONS_RUN', 'true') === 'true',
       }),
     }),
     // Límite global por IP: 100 requests por minuto (auth tiene uno más estricto)
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    ScheduleModule.forRoot(),
     UsersModule,
     RolesModule,
     AuthModule,
+    CatalogoModule,
+    ProfesionalesModule,
+    ClasesModule,
+    ReservasModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -12,7 +12,6 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
 import { CookieOptions, Request, Response } from 'express';
-import { CreateUserDto } from '../users/dto/create-user.dto';
 import { UsersService } from '../users/users.service';
 import { AuthService } from './auth.service';
 import { AuthUser, Session, toUserProfile, UserProfile } from './auth.types';
@@ -36,16 +35,6 @@ export class AuthController {
     private readonly users: UsersService,
     private readonly config: ConfigService,
   ) {}
-
-  @Public()
-  @Throttle(CREDENTIALS_THROTTLE)
-  @Post('register')
-  async register(
-    @Body() dto: CreateUserDto,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<SessionResponse> {
-    return this.respond(res, await this.auth.register(dto));
-  }
 
   @Public()
   @Throttle(CREDENTIALS_THROTTLE)

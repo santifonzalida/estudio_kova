@@ -9,12 +9,6 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
   },
   {
-    path: 'registro',
-    canActivate: [guestGuard],
-    title: 'Crear cuenta · Estudio Kova',
-    loadComponent: () => import('./features/auth/register/register').then((m) => m.Register),
-  },
-  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),

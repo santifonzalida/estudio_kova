@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Profesionales</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F4F1}
+a{color:#2F5D4C}a:hover{color:#1F4337}
+button{font:inherit;cursor:pointer}
+.nav{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:#3D4842;text-decoration:none;font-size:15px;min-height:24px}
+.nav:hover{background:#ECEFEB;color:#17201B}
+.inp{width:100%;box-sizing:border-box;height:44px;border:1px solid #CDD3CE;border-radius:10px;padding:0 12px;font:inherit;font-size:15px;color:#17201B;background:#fff}
+.inp:focus{outline:2px solid #2F5D4C;outline-offset:1px;border-color:#2F5D4C}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #17201B; background: #F3F4F1; min-height: 100vh; display: flex; flex-wrap: wrap">
+  <aside style="flex: 1 1 240px; max-width: 100%; background: #FFFFFF; border-right: 1px solid #DDE1DC; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+      <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="15" stroke="#2F5D4C" stroke-width="2"></circle><path d="M9 20c3-6 11-6 14 0" stroke="#2F5D4C" stroke-width="2" stroke-linecap="round"></path><circle cx="16" cy="11" r="2.5" fill="#2F5D4C"></circle></svg>
+      <span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 17px">[Nombre] Pilates</span>
+    </div>
+    <nav aria-label="Principal" style="display: flex; flex-direction: column; gap: 4px">
+      <a class="nav" href="Dashboard.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg>Dashboard</a>
+      <a class="nav" href="Calendario.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Calendario</a>
+      <a class="nav" href="Alumnos.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.5 5.2"></path></svg>Alumnos</a>
+      <a class="nav" href="Profesionales.dc.html" aria-current="page" style="background: #E3ECE7; color: #2F5D4C; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="3.5"></circle><path d="M5 21c.6-4 3.3-6.5 7-6.5s6.4 2.5 7 6.5"></path></svg>Profesionales</a>
+    </nav>
+    <a class="nav" href="Login.dc.html" style="margin-top: auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>Cerrar sesión</a>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <h1 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 32px">Profesionales</h1>
+      <p style="margin: 0; font-size: 15px; color: #56605A">Instructores que dictan clases en el estudio.</p>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <section style="flex: 999 1 460px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px">
+        <sc-for list="{{ pros }}" as="p" hint-placeholder-count="4">
+          <article style="background: #FFFFFF; border: 1px solid #DDE1DC; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <div style="width: 48px; height: 48px; border-radius: 50%; background: #E3ECE7; color: #2F5D4C; display: flex; align-items: center; justify-content: center; font-weight: 600">{{ p.initials }}</div>
+              <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                <span style="font-weight: 600; font-size: 16px">{{ p.name }}</span>
+                <span style="font-size: 13px; color: #56605A">{{ p.spec }}</span>
+              </div>
+            </div>
+            <div style="display: flex; gap: 16px; font-size: 13px; color: #3D4842">
+              <span><strong>{{ p.classes }}</strong> clases/semana</span>
+              <span><strong>{{ p.students }}</strong> alumnos</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #ECEEEB; padding-top: 12px">
+              <button type="button" onClick="{{ p.toggle }}" role="switch" aria-checked="{{ p.active }}" style="display: flex; align-items: center; gap: 8px; background: none; border: none; padding: 0; font-size: 13px; color: #3D4842; min-height: 44px">
+                <span style="{{ p.track }}"><span style="{{ p.knob }}"></span></span>
+                {{ p.label }}
+              </button>
+              <a href="#" style="font-size: 14px">Editar</a>
+            </div>
+          </article>
+        </sc-for>
+      </section>
+
+      <aside style="flex: 1 1 320px; min-width: 0; background: #FFFFFF; border: 1px solid #DDE1DC; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 22px">Alta de profesional</h2>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label for="p-nombre" style="font-size: 14px; font-weight: 500">Nombre y apellido</label><input id="p-nombre" class="inp" type="text"></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label for="p-email" style="font-size: 14px; font-weight: 500">Correo electrónico</label><input id="p-email" class="inp" type="email"></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><label for="p-tel" style="font-size: 14px; font-weight: 500">Teléfono</label><input id="p-tel" class="inp" type="tel"></div>
+        <fieldset style="border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+          <legend style="font-size: 14px; font-weight: 500; margin-bottom: 8px">Clases que dicta</legend>
+          <label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #2F5D4C">Reformer</label>
+          <label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox" style="width: 18px; height: 18px; accent-color: #2F5D4C">Mat Pilates</label>
+          <label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox" style="width: 18px; height: 18px; accent-color: #2F5D4C">Pilates prenatal</label>
+          <label style="display: flex; gap: 10px; align-items: center; font-size: 14px"><input type="checkbox" style="width: 18px; height: 18px; accent-color: #2F5D4C">Stretching</label>
+        </fieldset>
+        <label style="display: flex; gap: 10px; align-items: center; font-size: 14px; color: #3D4842"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #2F5D4C">Mostrar en el sitio de reservas</label>
+        <button type="button" onClick="{{ save }}" style="height: 46px; border-radius: 10px; border: none; background: #2F5D4C; color: #FFFFFF; font-weight: 600; font-size: 15px">Dar de alta</button>
+        <sc-if value="{{ saved }}" hint-placeholder-val="{{ false }}">
+          <p role="status" style="margin: 0; background: #E3ECE7; color: #2F5D4C; font-size: 14px; font-weight: 500; padding: 10px 12px; border-radius: 10px">Profesional guardado. Ya podés asignarle clases en el calendario.</p>
+        </sc-if>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":940}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { off: [3], saved: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const list = [
+      { id: 0, name: 'Lucía Ferreyra', spec: 'Reformer · Mat', classes: 12, students: 54 },
+      { id: 1, name: 'Martín Ocampo', spec: 'Reformer · Mat', classes: 10, students: 47 },
+      { id: 2, name: 'Carolina Díaz', spec: 'Prenatal · Stretching', classes: 8, students: 31 },
+      { id: 3, name: 'Paula Herrera', spec: 'Reformer', classes: 0, students: 0 }
+    ];
+    const pros = list.map(p => {
+      const active = s.off.indexOf(p.id) < 0;
+      return {
+        ...p, active,
+        initials: p.name.split(' ').map(w => w[0]).join(''),
+        label: active ? 'Activo' : 'Inactivo',
+        track: 'display: inline-flex; width: 40px; height: 24px; border-radius: 12px; padding: 2px; box-sizing: border-box; ' + (active ? 'background: #2F5D4C; justify-content: flex-end' : 'background: #B9C0BB; justify-content: flex-start'),
+        knob: 'width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF',
+        toggle: () => this.setState({ off: active ? s.off.concat([p.id]) : s.off.filter(x => x !== p.id) })
+      };
+    });
+    return { pros, saved: s.saved, save: () => this.setState({ saved: true }) };
+  }
+}
+</script>
+</body>
+</html>

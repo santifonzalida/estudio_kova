@@ -5,7 +5,6 @@ import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { Role } from '../roles/entities/role.entity';
-import { RolesService } from '../roles/roles.service';
 import { User } from '../users/entities/user.entity';
 import { UsersService } from '../users/users.service';
 import { AuthService } from './auth.service';
@@ -37,11 +36,9 @@ describe('AuthService', () => {
     }) as User;
 
   const users = {
-    create: jest.fn(),
     findById: jest.fn(),
     findByEmailWithPassword: jest.fn(),
   };
-  const roles = { findByName: jest.fn() };
   const jwt = { signAsync: jest.fn().mockResolvedValue('access-token') };
   const refreshTokens = {
     create: jest.fn((data: Partial<RefreshToken>) => data),
@@ -61,7 +58,6 @@ describe('AuthService', () => {
       providers: [
         AuthService,
         { provide: UsersService, useValue: users },
-        { provide: RolesService, useValue: roles },
         { provide: JwtService, useValue: jwt },
         { provide: ConfigService, useValue: { get: () => 7 } },
         { provide: getRepositoryToken(RefreshToken), useValue: refreshTokens },
@@ -139,26 +135,6 @@ describe('AuthService', () => {
       await expect(
         service.login({ email: 'ana@mail.com', password: 'clave-correcta' }),
       ).rejects.toBeInstanceOf(UnauthorizedException);
-    });
-  });
-
-  describe('register', () => {
-    it('crea el usuario con el rol USER y abre sesión', async () => {
-      const userRole = { id: 2, name: 'USER', permissions: [] } as Role;
-      roles.findByName.mockResolvedValue(userRole);
-      users.create.mockResolvedValue(makeUser({ roles: [userRole] }));
-      const dto = {
-        email: 'ana@mail.com',
-        password: 'clave-correcta',
-        nombre: 'Ana',
-        apellido: 'Pérez',
-      };
-
-      const session = await service.register(dto);
-
-      expect(roles.findByName).toHaveBeenCalledWith('USER');
-      expect(users.create).toHaveBeenCalledWith(dto, [userRole]);
-      expect(session.user.roles).toEqual(['USER']);
     });
   });
 

@@ -11,7 +11,7 @@ export const authGuard: CanActivateFn = (_route, state) => {
   });
 };
 
-/** Solo usuarios NO logueados (login, registro). Si ya hay sesión, al inicio. */
+/** Solo usuarios NO logueados (login). Si ya hay sesión, al inicio. */
 export const guestGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   return auth.isAuthenticated() ? inject(Router).createUrlTree(['/']) : true;

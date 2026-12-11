@@ -5,9 +5,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes } from 'crypto';
 import { IsNull, LessThan, Repository } from 'typeorm';
-import { ROLE_USER } from '../roles/roles.constants';
-import { RolesService } from '../roles/roles.service';
-import { CreateUserDto } from '../users/dto/create-user.dto';
 import { User } from '../users/entities/user.entity';
 import { BCRYPT_ROUNDS, UsersService } from '../users/users.service';
 import { JwtPayload, Session, toUserProfile } from './auth.types';
@@ -25,19 +22,11 @@ export class AuthService {
 
   constructor(
     private readonly users: UsersService,
-    private readonly roles: RolesService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     @InjectRepository(RefreshToken)
     private readonly refreshTokens: Repository<RefreshToken>,
   ) {}
-
-  async register(dto: CreateUserDto): Promise<Session> {
-    const user = await this.users.create(dto, [
-      await this.roles.findByName(ROLE_USER),
-    ]);
-    return this.issueSession(user);
-  }
 
   async login(dto: LoginDto): Promise<Session> {
     const user = await this.users.findByEmailWithPassword(dto.email);

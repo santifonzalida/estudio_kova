@@ -1,0 +1,173 @@
+# Estética & Pilates — Especificación del sistema de turnos
+
+Dec 10, 2026 · @Santi
+
+## Resumen
+
+El sistema permite que un centro de estética y pilates publique sus servicios y que las personas reserven sin crear cuenta: reservan como invitadas y confirman su lugar desde un correo. Un administrador gestiona clases, profesionales, alumnos y reservas desde un panel con login.
+
+El diseño actual tiene 9 pantallas en dos grupos:
+
+| Grupo | Pantalla | Para qué sirve |
+| --- | --- | --- |
+| Alumno | Landing | Datos del lugar, catálogo de servicios y reserva en 3 pasos |
+| Alumno | Reserva de clase | Versión anterior y suelta del selector de clases |
+| Alumno | Correo de confirmación | Mail con el botón para confirmar el lugar |
+| Alumno | Reserva confirmada | Pantalla a la que lleva el botón del mail |
+| Administrador | Login | Ingreso al panel |
+| Administrador | Dashboard | Indicadores del día y reservas sin confirmar |
+| Administrador | Calendario | Grilla semanal de clases, detalle y alta de clases |
+| Administrador | Profesionales | Listado, activar o desactivar, y alta |
+| Administrador | Alumnos | Tabla con filtros por estado y búsqueda |
+
+Stack previsto: Angular en el frontend, NestJS en el backend y Postgres como base de datos.
+
+## Flujo del alumno: la landing
+
+Toda la reserva ocurre en una sola página: la landing muestra el lugar arriba y, debajo de un indicador de 3 pasos, reemplaza su contenido según el paso en curso.
+
+### Encabezado del lugar
+
+- **Columna izquierda:** foto grande del estudio, logo, nombre (“\[Nombre\] | Estética & Pilates”), enlaces a Instagram y Facebook, y una descripción del lugar.
+- **Tarjeta derecha:** mapa con pin y botón “Abrir en Maps”, dirección, teléfono, “Contactanos por WhatsApp” y horario (Lun a Sáb).
+- **Profesionales:** dentro de la misma tarjeta, cuatro avatares con nombre y rol (instructores de pilates, cosmiatra/masajista, manicurista) y el enlace “Ver todos”.
+
+### Indicador de pasos
+
+Una barra con **1 Servicio → 2 Horario → 3 Mis datos**. El paso actual se marca en verde, los completados muestran ✓ y la línea que los une se pinta. Al cambiar de paso la página se desplaza sola hasta esta barra.
+
+### Paso 1: Servicio
+
+- **Columna izquierda:** buscador “¿Qué servicio buscás?” y lista de categorías: Todos, Pilates, Spa & masajes, Faciales, Nails, Cejas y pestañas, Depilación definitiva.
+- **Columna derecha:** cada categoría es un bloque desplegable que se abre con + y se cierra con ×. Pilates viene abierto por defecto. Elegir una categoría a la izquierda muestra solo ese bloque, abierto.
+- **Tarjeta de servicio:** nombre, duración, precio en efectivo con su etiqueta, precio por transferencia, descripción cortada en 2 líneas, enlace “más información”, recuadro opcional “Este servicio incluye” y botón principal.
+- **Pilates tiene una sola tarjeta**, “Clase de Pilates” (50 min), porque no hay niveles ni tipos distintos. Su botón dice “Conocer días y horarios disponibles”; en los demás servicios dice “Agendar servicio”.
+- **Detalle del servicio:** “más información” abre una ventana con categoría, nombre, duración, los dos precios, descripción completa, qué incluye, quiénes lo realizan y el mismo botón principal.
+- Cada reserva es individual: no existe la opción de reservar para 2 o más personas.
+
+### Paso 2: Horario
+
+Para **Pilates**:
+
+1. Enlace “← Cambiar servicio”.
+2. Título “Elegí día y horario” y la aclaración de que todas las clases son para cualquier nivel.
+3. Tira de días (6 días hábiles hacia adelante).
+4. Lista de todas las clases del día: hora, duración, profesional y lugares libres. Las completas aparecen atenuadas y no se pueden elegir.
+
+Para **servicios de estética** el paso muestra un recuadro “a diseñar”: ahí irá la elección de profesional, día y hora libre.
+
+### Paso 3: Mis datos
+
+Formulario de invitado con “← Cambiar horario”, nombre y apellido, teléfono, correo electrónico, la casilla “Es mi primera clase en el estudio” y el aviso de que el lugar queda pendiente hasta confirmar por correo.
+
+Al enviar, el formulario se reemplaza por **“Revisá tu correo · Reserva pendiente”**, con el correo ingresado y la opción “Hacer otra reserva”.
+
+### Resumen lateral (pasos 2 y 3)
+
+Una columna “Tu reserva” muestra categoría, servicio, duración, precio, día, horario y profesional, y se completa a medida que se elige. Su botón dice “Continuar” en el paso 2 (desactivado hasta elegir una clase) y “Reservar como invitado” en el paso 3.
+
+## Correo y confirmación
+
+El correo es el único paso que convierte una reserva pendiente en confirmada: el alumno no necesita cuenta ni contraseña.
+
+### Correo de confirmación
+
+- **Remitente y asunto:** "Estudio \[Nombre\] Pilates \<reservas@\[tudominio\]>" y "Confirmá tu clase del martes 1/12 a las 11:00".
+- **Cuerpo:** saludo con el nombre, aviso de que la reserva se hizo como invitado y un cuadro con clase, profesional, día y horario (por ejemplo, 11:00 a 11:50 hs).
+- **Botón "Confirmar mi lugar":** lleva a la pantalla de reserva confirmada.
+- **Aviso de vencimiento:** si no se confirma en \[X\] horas, el lugar se libera. Incluye el enlace "Cancelá acá".
+- **Pie:** dirección, WhatsApp y el motivo del envío.
+
+### Pantalla de reserva confirmada
+
+- Ícono de check, etiqueta "Reserva confirmada" y el título "¡Te esperamos, Sofía!".
+- Clase, profesional, día y horario confirmados.
+- Indicaciones: llegar 10 minutos antes, traer medias antideslizantes y cancelar hasta \[X\] horas antes desde el mismo correo.
+- Botones "Agregar al calendario" y "Reservar otra clase".
+
+El correo y esta pantalla todavía nombran la clase como "Reformer intermedio", un tipo que la landing ya no usa (ver Pendientes).
+
+## Panel del administrador
+
+El panel tiene un menú lateral fijo (Dashboard, Calendario, Alumnos, Profesionales, Configuración y Cerrar sesión) y cuatro pantallas de trabajo. En celular el menú se apila arriba.
+
+### Login
+
+- **Columna verde:** el nombre del estudio y "Panel de administración".
+- **Formulario:** correo, contraseña con "¿La olvidaste?", "Mantener la sesión iniciada" y el botón "Ingresar".
+- **Enlace de regreso:** "← Volver al sitio de reservas".
+
+### Dashboard
+
+- **Encabezado:** fecha del día, "Hola, \[Admin\]" y los accesos "Nuevo alumno" y "+ Nueva clase".
+- **Indicadores:** reservas de hoy, sin confirmar, alumnos activos y ocupación semanal con barra.
+- **Clases de hoy:** cada clase con hora, nombre, profesional, ocupación (por ejemplo, 4/6) y barra de cupo; la barra cambia de color cuando la clase está llena.
+- **Reservas pendientes de confirmación:** cada una con iniciales, nombre, clase, día y hora, la etiqueta "Invitado · hace X" y dos acciones: "Reenviar correo" y "Confirmar" (confirmación manual).
+
+### Calendario
+
+- **Barra superior:** navegación por semana ("30 nov – 5 dic"), filtro por profesional y "+ Nueva clase".
+- **Grilla semanal:** 6 columnas, de lunes a sábado, con el día actual resaltado. Cada clase muestra hora, nombre, profesional abreviado y ocupación.
+- **Detalle de una clase:** día, hora, nombre, profesional y sala; contadores de confirmados, invitados y libres; la lista de personas con su estado; y las acciones "Editar clase", "Agregar alumno" y "Cancelar clase y avisar por correo".
+- **Alta de clase:** tipo, profesional, día, hora, duración (50 min por defecto), cupo (6 por defecto) y "Repetir todas las semanas".
+
+### Profesionales
+
+- **Tarjetas:** iniciales, nombre, especialidad, clases por semana, cantidad de alumnos, interruptor Activo/Inactivo y "Editar".
+- **Alta de profesional:** nombre, correo, teléfono, clases que dicta (casillas), "Mostrar en el sitio de reservas" y "Dar de alta". Al guardar aparece un aviso de confirmación.
+
+### Alumnos
+
+- **Encabezado:** la regla "Los invitados pasan a alumnos cuando confirman su primera reserva" y el botón "+ Nuevo alumno".
+- **Filtros:** pestañas Todos, Activos, Invitados e Inactivos, cada una con su cantidad, y un buscador por nombre o correo.
+- **Tabla:** alumno (con correo), teléfono, estado, abono (por ejemplo, "8 clases/mes" o "Vencido"), próxima clase y "Ver ficha".
+
+## Estados y reglas de negocio
+
+Toda reserva nace pendiente, con el lugar retenido, y pasa a confirmada por correo o por el administrador; si nadie la confirma en \[X\] horas, vence y el lugar se libera.
+
+&#91;embedded content: ciclo de una reserva · 5 estados\]
+
+- **Cupo:** los invitados pendientes ocupan lugar. Una clase completa no se puede elegir; con 1 libre muestra "Último lugar" y con 2 o menos se marca en ámbar.
+- **Reserva individual:** cada reserva es para una sola persona.
+- **Confirmación manual:** desde el dashboard el administrador puede confirmar una reserva o reenviar el correo.
+- **Cancelación:** el alumno cancela hasta \[X\] horas antes desde el correo. El administrador puede cancelar una clase entera, y el sistema avisa por correo a quienes la reservaron.
+- **Alumnos:** un invitado pasa a alumno cuando confirma su primera reserva. En el panel un alumno figura como Invitado, Activo o Inactivo, con su abono.
+- **Dos tipos de servicio:** una *clase* (Pilates) tiene horario fijo y cupo para varias personas; un *turno* (estética) es de una persona con una profesional. El paso 2 de la landing cambia según el tipo; en el backend alcanza con un campo `tipo` (`CLASE` | `TURNO`) en el servicio.
+
+## Estilo visual
+
+El diseño usa un estilo propio y sereno: verde salvia sobre fondos casi blancos, con títulos en Outfit y texto en Inter. No usa ningún sistema de diseño previo.
+
+| Rol | Color | Uso |
+| --- | --- | --- |
+| Acento | #2F5D4C | Botones principales, selección, enlaces, bloque abierto |
+| Acento suave | #E3ECE7 | Etiquetas "Activo" y "Confirmado", avatares, resumen |
+| Texto | #17201B | Texto principal |
+| Texto secundario | #56605A | Ayudas, duraciones, metadatos |
+| Fondo | #F7F7F4 / #F3F4F1 | Fondo de la landing / del panel |
+| Superficie | #FFFFFF | Tarjetas y paneles |
+| Borde | #DDE1DC | Bordes de tarjetas y separadores |
+| Pendiente | #FBEFD9 con texto #7A4B00 | "Invitado", "Reserva pendiente", últimos lugares |
+| Peligro | #A3311F | "Cancelar clase y avisar por correo" |
+
+- **Tipografía:** Outfit (500–700) para títulos y números grandes; Inter (400–600) para el resto.
+- **Formas:** tarjetas con bordes de 14–20 px de radio, botones de 10–12 px y etiquetas tipo píldora.
+- **Accesibilidad:** áreas táctiles de al menos 44 px, etiquetas reales en cada campo y botones con nombre en los íconos.
+- **Adaptable:** las columnas se apilan en pantallas angostas y las tablas anchas se desplazan dentro de su caja.
+
+## Pendientes e inconsistencias
+
+La landing ya trata Pilates como un único servicio, pero cinco pantallas siguen usando los tipos viejos y hay datos sin completar.
+
+- [ ] Unificar "Pilates" en la reserva suelta, el dashboard, el calendario (incluido el campo "Tipo de clase" del alta), el correo y la confirmación. Hoy muestran Reformer inicial, Reformer intermedio, Mat, Prenatal y Stretching.
+- [ ] Ajustar "Clases que dicta" en el alta de profesional: hoy lista Reformer, Mat, Prenatal y Stretching, y no incluye los servicios de estética.
+- [ ] Decidir el destino de la pantalla suelta "Reserva de clase": borrarla o dejarla como acceso directo. El login y la pantalla de confirmación todavía enlazan a ella.
+- [ ] Diseñar el paso 2 para servicios de estética: elegir profesional, día y hora libre.
+- [ ] Unificar la marca: la landing dice "\[Nombre\] | Estética & Pilates" y el resto "Estudio \[Nombre\] Pilates".
+- [ ] Revisar "Alumnos": el panel habla solo de alumnos e instructores; falta definir cómo aparecen los clientes de estética.
+- [ ] Reemplazar el mapa dibujado por uno real (por ejemplo, Leaflet con OpenStreetMap) y la foto de muestra por una foto del estudio.
+- [ ] Completar los datos: nombre, descripción, dirección, teléfono, WhatsApp, horario, precios y el plazo \[X\] de vencimiento.
+- [ ] Definir el menú "Configuración": figura solo en el dashboard y no tiene pantalla.
+
+Los nombres de personas, los cupos y las cifras del diseño son datos de ejemplo.

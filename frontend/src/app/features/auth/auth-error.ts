@@ -8,8 +8,6 @@ export function authErrorMessage(error: unknown): string {
         return 'No se pudo conectar con el servidor.';
       case 401:
         return 'Email o contraseña incorrectos.';
-      case 409:
-        return 'Ya existe una cuenta con ese email.';
       case 429:
         return 'Demasiados intentos. Esperá un minuto y volvé a probar.';
     }

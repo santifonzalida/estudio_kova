@@ -42,15 +42,6 @@ describe('AuthService', () => {
     expect(auth.isAuthenticated()).toBe(true);
   });
 
-  it('register guarda la sesión', () => {
-    auth
-      .register({ email: 'ana@mail.com', password: 'x', nombre: 'Ana', apellido: 'P' })
-      .subscribe();
-    http.expectOne('/api/auth/register').flush(session());
-
-    expect(auth.isAuthenticated()).toBe(true);
-  });
-
   it('refresh concurrentes hacen una sola request', () => {
     const results: string[] = [];
     auth.refresh().subscribe((s) => results.push(s.accessToken));

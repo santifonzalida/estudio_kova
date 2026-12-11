@@ -9,7 +9,7 @@ import { catchError, switchMap, throwError } from 'rxjs';
 import { AUTH_API, AuthService } from './auth.service';
 
 /** Endpoints que no llevan access token ni disparan un refresh ante un 401. */
-const SKIP_URLS = ['login', 'register', 'refresh', 'logout'].map((p) => `${AUTH_API}/${p}`);
+const SKIP_URLS = ['login', 'refresh', 'logout'].map((p) => `${AUTH_API}/${p}`);
 
 const withToken = (req: HttpRequest<unknown>, token: string | null) =>
   token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Alumnos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F4F1}
+a{color:#2F5D4C}a:hover{color:#1F4337}
+button{font:inherit;cursor:pointer}
+.nav{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:#3D4842;text-decoration:none;font-size:15px;min-height:24px}
+.nav:hover{background:#ECEFEB;color:#17201B}
+.inp{width:100%;box-sizing:border-box;height:44px;border:1px solid #CDD3CE;border-radius:10px;padding:0 12px 0 40px;font:inherit;font-size:15px;color:#17201B;background:#fff}
+.inp:focus{outline:2px solid #2F5D4C;outline-offset:1px;border-color:#2F5D4C}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:#56605A;font-weight:600;text-align:left;padding:12px 16px;border-bottom:1px solid #DDE1DC;white-space:nowrap}
+td{padding:14px 16px;border-bottom:1px solid #ECEEEB;font-size:14px;vertical-align:middle}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #17201B; background: #F3F4F1; min-height: 100vh; display: flex; flex-wrap: wrap">
+  <aside style="flex: 1 1 240px; max-width: 100%; background: #FFFFFF; border-right: 1px solid #DDE1DC; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+      <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="15" stroke="#2F5D4C" stroke-width="2"></circle><path d="M9 20c3-6 11-6 14 0" stroke="#2F5D4C" stroke-width="2" stroke-linecap="round"></path><circle cx="16" cy="11" r="2.5" fill="#2F5D4C"></circle></svg>
+      <span style="font-family: Outfit, sans-serif; font-weight: 600; font-size: 17px">[Nombre] Pilates</span>
+    </div>
+    <nav aria-label="Principal" style="display: flex; flex-direction: column; gap: 4px">
+      <a class="nav" href="Dashboard.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"></rect><rect x="14" y="3" width="7" height="5" rx="1.5"></rect><rect x="14" y="12" width="7" height="9" rx="1.5"></rect><rect x="3" y="16" width="7" height="5" rx="1.5"></rect></svg>Dashboard</a>
+      <a class="nav" href="Calendario.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Calendario</a>
+      <a class="nav" href="Alumnos.dc.html" aria-current="page" style="background: #E3ECE7; color: #2F5D4C; font-weight: 600"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.5 5.2"></path></svg>Alumnos</a>
+      <a class="nav" href="Profesionales.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="3.5"></circle><path d="M5 21c.6-4 3.3-6.5 7-6.5s6.4 2.5 7 6.5"></path></svg>Profesionales</a>
+    </nav>
+    <a class="nav" href="Login.dc.html" style="margin-top: auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"></path></svg>Cerrar sesión</a>
+  </aside>
+
+  <main style="flex: 999 1 640px; min-width: 0; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <h1 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 32px">Alumnos</h1>
+        <p style="margin: 0; font-size: 15px; color: #56605A">Los invitados pasan a alumnos cuando confirman su primera reserva.</p>
+      </div>
+      <button type="button" style="height: 44px; padding: 0 16px; border-radius: 10px; border: none; background: #2F5D4C; color: #FFFFFF; font-weight: 600">+ Nuevo alumno</button>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center">
+      <div role="tablist" aria-label="Filtrar" style="display: flex; gap: 4px; background: #FFFFFF; border: 1px solid #DDE1DC; border-radius: 12px; padding: 4px">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+          <button type="button" role="tab" aria-selected="{{ t.selected }}" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }} <span style="opacity: 0.8">{{ t.count }}</span></button>
+        </sc-for>
+      </div>
+      <div style="position: relative; width: 300px; max-width: 100%">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#56605A" stroke-width="2" aria-hidden="true" style="position: absolute; left: 12px; top: 13px"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+        <label for="a-buscar" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Buscar alumno</label>
+        <input id="a-buscar" class="inp" type="search" placeholder="Buscar por nombre o correo">
+      </div>
+    </div>
+
+    <div style="background: #FFFFFF; border: 1px solid #DDE1DC; border-radius: 16px; overflow-x: auto">
+      <table style="width: 100%; min-width: 760px; border-collapse: collapse">
+        <thead>
+          <tr><th>Alumno</th><th>Teléfono</th><th>Estado</th><th>Abono</th><th>Próxima clase</th><th><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Acciones</span></th></tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+            <tr>
+              <td>
+                <div style="display: flex; align-items: center; gap: 12px">
+                  <div style="width: 36px; height: 36px; border-radius: 50%; background: #ECEFEB; color: #3D4842; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px">{{ r.initials }}</div>
+                  <div style="display: flex; flex-direction: column; gap: 2px">
+                    <span style="font-weight: 600">{{ r.name }}</span>
+                    <span style="font-size: 13px; color: #56605A">{{ r.email }}</span>
+                  </div>
+                </div>
+              </td>
+              <td style="color: #3D4842">{{ r.phone }}</td>
+              <td><span style="{{ r.badge }}">{{ r.status }}</span></td>
+              <td style="color: #3D4842">{{ r.plan }}</td>
+              <td style="color: #3D4842">{{ r.next }}</td>
+              <td style="text-align: right"><a href="#" style="font-size: 14px">Ver ficha</a></td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":940}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 'todos' };
+  }
+  renderVals() {
+    const s = this.state;
+    const all = [
+      { name: 'Sofía Méndez', email: 'sofia.m@correo.com', phone: '351 555-0142', status: 'Invitado', plan: '—', next: 'Hoy 11:00' },
+      { name: 'Ana Bravo', email: 'anabravo@correo.com', phone: '351 555-0198', status: 'Activo', plan: '8 clases/mes', next: 'Mié 08:00' },
+      { name: 'Julián Torres', email: 'jtorres@correo.com', phone: '351 555-0110', status: 'Invitado', plan: '—', next: 'Hoy 18:00' },
+      { name: 'Lara Sosa', email: 'lara.sosa@correo.com', phone: '351 555-0177', status: 'Activo', plan: '12 clases/mes', next: 'Hoy 19:00' },
+      { name: 'Tomás Vega', email: 'tvega@correo.com', phone: '351 555-0123', status: 'Activo', plan: '4 clases/mes', next: 'Jue 20:00' },
+      { name: 'Micaela Ríos', email: 'mica.rios@correo.com', phone: '351 555-0165', status: 'Activo', plan: '8 clases/mes', next: 'Vie 09:00' },
+      { name: 'Valentina Ruiz', email: 'vruiz@correo.com', phone: '351 555-0189', status: 'Invitado', plan: '—', next: 'Mié 08:00' },
+      { name: 'Pedro Luna', email: 'pluna@correo.com', phone: '351 555-0131', status: 'Inactivo', plan: 'Vencido', next: '—' }
+    ];
+    const tabsDef = [
+      { id: 'todos', label: 'Todos', f: () => true },
+      { id: 'activos', label: 'Activos', f: r => r.status === 'Activo' },
+      { id: 'invitados', label: 'Invitados', f: r => r.status === 'Invitado' },
+      { id: 'inactivos', label: 'Inactivos', f: r => r.status === 'Inactivo' }
+    ];
+    const cur = tabsDef.find(t => t.id === s.tab);
+    const badgeFor = st => 'font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; ' + (st === 'Activo' ? 'background: #E3ECE7; color: #2F5D4C' : st === 'Invitado' ? 'background: #FBEFD9; color: #7A4B00' : 'background: #ECEEEB; color: #3D4842');
+    const rows = all.filter(cur.f).map(r => ({ ...r, initials: r.name.split(' ').map(w => w[0]).join(''), badge: badgeFor(r.status) }));
+    const tabs = tabsDef.map(t => ({
+      label: t.label,
+      count: all.filter(t.f).length,
+      selected: s.tab === t.id,
+      style: 'height: 38px; padding: 0 14px; border-radius: 8px; border: none; font-size: 14px; ' + (s.tab === t.id ? 'background: #2F5D4C; color: #FFFFFF; font-weight: 600' : 'background: none; color: #3D4842'),
+      pick: () => this.setState({ tab: t.id })
+    }));
+    return { rows, tabs };
+  }
+}
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, finalize, firstValueFrom, map, Observable, of, shareReplay, tap } from 'rxjs';
-import { LoginRequest, RegisterRequest, SessionResponse, UserProfile } from './auth.models';
+import { LoginRequest, SessionResponse, UserProfile } from './auth.models';
 
 export const AUTH_API = '/api/auth';
 
@@ -29,12 +29,6 @@ export class AuthService {
   login(credentials: LoginRequest): Observable<UserProfile> {
     return this.http
       .post<SessionResponse>(`${AUTH_API}/login`, credentials)
-      .pipe(map((session) => this.setSession(session)));
-  }
-
-  register(data: RegisterRequest): Observable<UserProfile> {
-    return this.http
-      .post<SessionResponse>(`${AUTH_API}/register`, data)
       .pipe(map((session) => this.setSession(session)));
   }
 
