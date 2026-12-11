@@ -5,6 +5,8 @@ import { catchError, finalize, firstValueFrom, map, Observable, of, shareReplay,
 import { LoginRequest, SessionResponse, UserProfile } from './auth.models';
 
 export const AUTH_API = '/api/auth';
+export const LOGIN_URL = '/admin/login';
+export const ADMIN_HOME = '/admin';
 
 /**
  * Estado de la sesión.
@@ -25,6 +27,8 @@ export class AuthService {
   readonly user = this._user.asReadonly();
   readonly accessToken = this._accessToken.asReadonly();
   readonly isAuthenticated = computed(() => this._user() !== null);
+  /** Ya se intentó recuperar la sesión desde la cookie (se hace una sola vez). */
+  private sessionChecked = false;
 
   login(credentials: LoginRequest): Observable<UserProfile> {
     return this.http
@@ -44,7 +48,17 @@ export class AuthService {
     return this.refreshInFlight$;
   }
 
-  /** Al iniciar la app: recupera la sesión si existe la cookie. Nunca falla. */
+  /**
+   * Antes de entrar al panel: si no hay sesión en memoria, intenta recuperarla
+   * desde la cookie una sola vez (no se hace en la landing pública).
+   */
+  async ensureSession(): Promise<void> {
+    if (this.isAuthenticated() || this.sessionChecked) return;
+    this.sessionChecked = true;
+    await this.restoreSession();
+  }
+
+  /** Recupera la sesión si existe la cookie. Nunca falla. */
   restoreSession(): Promise<UserProfile | null> {
     return firstValueFrom(
       this.refresh().pipe(
@@ -59,7 +73,7 @@ export class AuthService {
       catchError(() => of(undefined)),
       finalize(() => {
         this.clearSession();
-        void this.router.navigate(['/login']);
+        void this.router.navigateByUrl(LOGIN_URL);
       }),
     );
   }
@@ -68,8 +82,8 @@ export class AuthService {
   handleSessionExpired(): void {
     const returnUrl = this.router.url;
     this.clearSession();
-    void this.router.navigate(['/login'], {
-      queryParams: returnUrl && returnUrl !== '/login' ? { returnUrl } : {},
+    void this.router.navigate([LOGIN_URL], {
+      queryParams: returnUrl && !returnUrl.startsWith(LOGIN_URL) ? { returnUrl } : {},
     });
   }
 

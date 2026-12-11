@@ -1,0 +1,75 @@
+export type TipoServicio = 'CLASE' | 'TURNO';
+export type EstadoReserva = 'PENDIENTE' | 'CONFIRMADA' | 'VENCIDA' | 'CANCELADA';
+
+export interface Servicio {
+  id: number;
+  categoriaId: number;
+  categoria: string;
+  nombre: string;
+  tipo: TipoServicio;
+  duracionMin: number;
+  precioEfectivo: number | null;
+  precioTransferencia: number | null;
+  descripcion: string;
+  descripcionLarga: string;
+  incluye: string | null;
+  profesionales: { id: number; nombre: string }[];
+}
+
+export interface Categoria {
+  id: number;
+  nombre: string;
+  servicios: Servicio[];
+}
+
+export interface Profesional {
+  id: number;
+  nombre: string;
+  especialidad: string;
+}
+
+export interface ClaseDisponible {
+  id: number;
+  inicio: string;
+  fin: string;
+  fecha: string;
+  hora: string;
+  duracionMin: number;
+  cupo: number;
+  libres: number;
+  profesional: { id: number; nombre: string };
+}
+
+export interface DatosReservaForm {
+  nombre: string;
+  apellido: string;
+  email: string;
+  telefono: string;
+  primeraVez: boolean;
+}
+
+export interface ReservaCreada {
+  estado: EstadoReserva;
+  email: string;
+  servicio: string;
+  profesional: string;
+  fecha: string;
+  hora: string;
+  horaFin: string;
+  venceEn: string;
+}
+
+export interface DatosReserva {
+  estado: EstadoReserva;
+  cliente: { nombre: string; apellido: string; email: string };
+  servicio: string;
+  profesional: string;
+  fecha: string;
+  hora: string;
+  horaFin: string;
+  inicio: string;
+  fin: string;
+  sala: string | null;
+  venceEn: string;
+  cancelableHasta: string;
+}

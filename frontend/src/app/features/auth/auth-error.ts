@@ -15,7 +15,7 @@ export function authErrorMessage(error: unknown): string {
   return 'Ocurrió un error inesperado. Intentá de nuevo.';
 }
 
-/** Solo rutas internas, para evitar redirecciones a otros sitios. */
+/** Solo rutas internas, para evitar redirecciones a otros sitios. Por defecto, el panel. */
 export function safeReturnUrl(url: string | null): string {
-  return url && url.startsWith('/') && !url.startsWith('//') ? url : '/';
+  return url && url.startsWith('/') && !url.startsWith('//') ? url : '/admin';
 }

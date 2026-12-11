@@ -1,20 +1,24 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { AuthService } from './auth.service';
+import { ADMIN_HOME, AuthService, LOGIN_URL } from './auth.service';
 
 /** Solo usuarios logueados. Si no, al login recordando a dónde quería ir. */
-export const authGuard: CanActivateFn = (_route, state) => {
+export const authGuard: CanActivateFn = async (_route, state) => {
   const auth = inject(AuthService);
+  const router = inject(Router);
+  await auth.ensureSession();
   if (auth.isAuthenticated()) return true;
-  return inject(Router).createUrlTree(['/login'], {
+  return router.createUrlTree([LOGIN_URL], {
     queryParams: { returnUrl: state.url },
   });
 };
 
-/** Solo usuarios NO logueados (login). Si ya hay sesión, al inicio. */
-export const guestGuard: CanActivateFn = () => {
+/** Solo usuarios NO logueados (login). Si ya hay sesión, al panel. */
+export const guestGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
-  return auth.isAuthenticated() ? inject(Router).createUrlTree(['/']) : true;
+  const router = inject(Router);
+  await auth.ensureSession();
+  return auth.isAuthenticated() ? router.createUrlTree([ADMIN_HOME]) : true;
 };
 
 /**
@@ -24,4 +28,5 @@ export const guestGuard: CanActivateFn = () => {
 export const permissionsGuard =
   (...permissions: string[]): CanActivateFn =>
   () =>
-    inject(AuthService).hasPermissions(...permissions) || inject(Router).createUrlTree(['/']);
+    inject(AuthService).hasPermissions(...permissions) ||
+    inject(Router).createUrlTree([ADMIN_HOME]);

@@ -1,3 +1,67 @@
-/* You can add global styles to this file, and also import other style files */
-
 @import 'tailwindcss';
+
+/*
+ * Tokens del diseño (docs/HANDOFF.md). Se usan como clases de Tailwind:
+ * bg-acento, text-texto-2, border-borde, font-display, etc.
+ */
+@theme {
+  --color-acento: #2f5d4c;
+  --color-acento-hover: #1f4337;
+  --color-acento-suave: #e3ece7;
+  --color-acento-tenue: #f1f6f3;
+  --color-texto: #17201b;
+  --color-texto-2: #56605a;
+  --color-texto-3: #3d4842;
+  --color-fondo: #f7f7f4;
+  --color-fondo-panel: #f3f4f1;
+  --color-superficie: #ffffff;
+  --color-borde: #dde1dc;
+  --color-borde-input: #cdd3ce;
+  --color-gris: #f1f2ef;
+  --color-gris-2: #eceeeb;
+  --color-gris-3: #ecefeb;
+  --color-mapa: #edefe9;
+  --color-foto: #dce3dd;
+  --color-pendiente-bg: #fbefd9;
+  --color-pendiente: #7a4b00;
+  --color-peligro: #a3311f;
+
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-display: 'Outfit', sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-fondo font-sans text-texto antialiased;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  a {
+    @apply text-acento hover:text-acento-hover;
+  }
+}
+
+@layer components {
+  /* Campos de formulario del diseño (48 px de alto, radio 10). */
+  .campo {
+    @apply h-12 w-full rounded-[10px] border border-borde-input bg-white px-3.5 text-[15px] text-texto;
+  }
+  .campo:focus {
+    @apply border-acento outline-2 outline-offset-1 outline-acento;
+  }
+  .campo[aria-invalid='true'] {
+    @apply border-peligro;
+  }
+  /* Botón principal (52 px, radio 12). */
+  .btn-primario {
+    @apply inline-flex min-h-13 items-center justify-center rounded-xl bg-acento px-4 py-2 text-base font-semibold text-white hover:bg-acento-hover disabled:bg-borde disabled:text-texto-2;
+  }
+  .btn-secundario {
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-borde-input bg-white px-4 py-2 font-medium text-texto hover:bg-gris;
+  }
+  .link-volver {
+    @apply self-start py-2 text-[15px] font-medium text-acento hover:text-acento-hover;
+  }
+}

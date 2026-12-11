@@ -18,6 +18,7 @@ describe('AuthService', () => {
     http = TestBed.inject(HttpTestingController);
     router = TestBed.inject(Router);
     vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
   });
 
   afterEach(() => http.verify());
@@ -95,7 +96,17 @@ describe('AuthService', () => {
     http.expectOne('/api/auth/logout').flush(null, { status: 500, statusText: 'Error' });
 
     expect(auth.isAuthenticated()).toBe(false);
-    expect(router.navigate).toHaveBeenCalledWith(['/login']);
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/admin/login');
+  });
+
+  it('ensureSession consulta el refresh una sola vez', async () => {
+    const primera = auth.ensureSession();
+    http.expectOne('/api/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await primera;
+
+    await auth.ensureSession();
+    http.expectNone('/api/auth/refresh');
+    expect(auth.isAuthenticated()).toBe(false);
   });
 
   it('hasRole y hasPermissions', () => {

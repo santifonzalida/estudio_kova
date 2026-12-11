@@ -12,7 +12,7 @@ import { AuthService } from '../core/auth/auth.service';
         <nav class="mx-auto flex max-w-5xl items-center gap-6 px-4 py-3 text-sm">
           <span class="font-semibold text-stone-900">Estudio Kova</span>
           <a
-            routerLink="/"
+            routerLink="/admin"
             [routerLinkActiveOptions]="{ exact: true }"
             routerLinkActive="text-stone-900 font-medium"
             class="text-stone-500 hover:text-stone-900"
@@ -20,7 +20,7 @@ import { AuthService } from '../core/auth/auth.service';
           >
           @if (auth.hasPermissions('users.read')) {
             <a
-              routerLink="/usuarios"
+              routerLink="/admin/usuarios"
               routerLinkActive="text-stone-900 font-medium"
               class="text-stone-500 hover:text-stone-900"
               >Usuarios</a

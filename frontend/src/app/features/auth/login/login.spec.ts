@@ -76,7 +76,7 @@ describe('Login', () => {
     fill(fixture, 'ana@mail.com', 'secreta');
     await submit(fixture);
 
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/admin');
   });
 
   it('muestra el error si las credenciales son incorrectas', async () => {
