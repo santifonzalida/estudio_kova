@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Servicio } from '../catalogo/entities/servicio.entity';
 import { Profesional } from '../profesionales/entities/profesional.entity';
-import { ReservasModule } from '../reservas/reservas.module';
 import {
   ClasesAdminController,
   ClasesPublicController,
@@ -10,11 +9,17 @@ import {
 import { ClasesService } from './clases.service';
 import { Clase } from './entities/clase.entity';
 import { SerieClase } from './entities/serie-clase.entity';
+import { Reserva } from '../reservas/entities/reserva.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Clase, SerieClase, Servicio, Profesional]),
-    ReservasModule,
+    TypeOrmModule.forFeature([
+      Clase,
+      SerieClase,
+      Servicio,
+      Profesional,
+      Reserva,
+    ]),
   ],
   controllers: [ClasesPublicController, ClasesAdminController],
   providers: [ClasesService],
