@@ -106,3 +106,48 @@ export function iniciales(nombre: string): string {
     .map((p) => p[0]!.toUpperCase())
     .join('');
 }
+
+/** Lunes de la semana de `fecha` ("YYYY-MM-DD"). */
+export function lunesDe(fecha: string): string {
+  const dow = fechaUtc(fecha).getUTCDay(); // 0 = domingo
+  return sumarDias(fecha, dow === 0 ? -6 : 1 - dow);
+}
+
+const mesCorto = (fecha: string) =>
+  new Intl.DateTimeFormat('es-AR', { month: 'short', timeZone: 'UTC' })
+    .format(fechaUtc(fecha))
+    .replace('.', '');
+
+/** Semana de lunes a sábado: "30 nov – 5 dic". */
+export function formatoSemana(lunes: string): string {
+  const sabado = sumarDias(lunes, 5);
+  const d = (f: string) => fechaUtc(f).getUTCDate();
+  return mesCorto(lunes) === mesCorto(sabado)
+    ? `${d(lunes)} – ${d(sabado)} ${mesCorto(sabado)}`
+    : `${d(lunes)} ${mesCorto(lunes)} – ${d(sabado)} ${mesCorto(sabado)}`;
+}
+
+/** Tiempo transcurrido para "Invitado · hace X": "5 min", "2 h", "3 d". */
+export function haceCuanto(iso: string | Date, ahora = new Date()): string {
+  const min = Math.max(0, Math.floor((ahora.getTime() - new Date(iso).getTime()) / 60_000));
+  if (min < 1) return 'un momento';
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h} h`;
+  return `${Math.floor(h / 24)} d`;
+}
+
+/** "Hoy 11:00", "Mañana 08:00" o "Mié 3/12 08:00" (fecha y hora del estudio). */
+export function formatoCuando(fecha: string, hora: string, hoy = hoyEnEstudio()): string {
+  if (fecha === hoy) return `Hoy ${hora}`;
+  if (fecha === sumarDias(hoy, 1)) return `Mañana ${hora}`;
+  const { dow, num } = formatoDiaCorto(fecha);
+  return `${dow} ${num}/${Number(fecha.slice(5, 7))} ${hora}`;
+}
+
+/** "Lucía Ferreyra" → "L. Ferreyra". */
+export function nombreCorto(nombre: string): string {
+  const partes = nombre.trim().split(/\s+/);
+  if (partes.length < 2) return nombre;
+  return `${partes[0]![0]}. ${partes.slice(1).join(' ')}`;
+}

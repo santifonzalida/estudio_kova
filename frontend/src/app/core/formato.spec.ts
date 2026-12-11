@@ -1,12 +1,17 @@
 import {
   diasHabiles,
+  formatoCuando,
   formatoDiaCorto,
   formatoDuracion,
   formatoFechaLarga,
   formatoInstante,
   formatoPrecio,
+  formatoSemana,
+  haceCuanto,
   hoyEnEstudio,
   iniciales,
+  lunesDe,
+  nombreCorto,
 } from './formato';
 
 describe('formato', () => {
@@ -46,5 +51,37 @@ describe('formato', () => {
   it('iniciales', () => {
     expect(iniciales('Lucía Ferreyra')).toBe('LF');
     expect(iniciales('Ana')).toBe('A');
+  });
+});
+
+describe('formatos del panel', () => {
+  it('lunesDe', () => {
+    expect(lunesDe('2026-12-01')).toBe('2026-11-30'); // martes
+    expect(lunesDe('2026-11-30')).toBe('2026-11-30'); // lunes
+    expect(lunesDe('2026-12-06')).toBe('2026-11-30'); // domingo
+  });
+
+  it('formatoSemana', () => {
+    expect(formatoSemana('2026-11-30')).toBe('30 nov – 5 dic');
+    expect(formatoSemana('2026-12-07')).toBe('7 – 12 dic');
+  });
+
+  it('haceCuanto', () => {
+    const ahora = new Date('2026-12-01T12:00:00Z');
+    expect(haceCuanto('2026-12-01T11:40:00Z', ahora)).toBe('20 min');
+    expect(haceCuanto('2026-12-01T09:00:00Z', ahora)).toBe('3 h');
+    expect(haceCuanto('2026-11-28T12:00:00Z', ahora)).toBe('3 d');
+    expect(haceCuanto('2026-12-01T12:00:00Z', ahora)).toBe('un momento');
+  });
+
+  it('formatoCuando', () => {
+    expect(formatoCuando('2026-12-01', '11:00', '2026-12-01')).toBe('Hoy 11:00');
+    expect(formatoCuando('2026-12-02', '08:00', '2026-12-01')).toBe('Mañana 08:00');
+    expect(formatoCuando('2026-12-03', '08:00', '2026-12-01')).toBe('Jue 3/12 08:00');
+  });
+
+  it('nombreCorto', () => {
+    expect(nombreCorto('Lucía Ferreyra')).toBe('L. Ferreyra');
+    expect(nombreCorto('Ana')).toBe('Ana');
   });
 });

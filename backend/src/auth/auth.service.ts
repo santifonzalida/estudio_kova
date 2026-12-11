@@ -13,6 +13,8 @@ import { RefreshToken } from './entities/refresh-token.entity';
 
 const INVALID_CREDENTIALS = 'Email o contraseña incorrectos';
 const INVALID_SESSION = 'Sesión inválida o expirada';
+/** Vigencia en el servidor de una sesión sin "Mantener la sesión iniciada". */
+export const SESION_CORTA_HORAS = 12;
 
 @Injectable()
 export class AuthService {
@@ -43,7 +45,7 @@ export class AuthService {
       userId: user.id,
       expiresAt: LessThan(new Date()),
     });
-    return this.issueSession(user);
+    return this.issueSession(user, dto.recordar ?? true);
   }
 
   /**
@@ -76,7 +78,7 @@ export class AuthService {
     const user = await this.users.findById(stored.userId);
     if (!user || !user.activo) throw new UnauthorizedException(INVALID_SESSION);
 
-    return this.issueSession(user);
+    return this.issueSession(user, stored.persistente);
   }
 
   async logout(rawToken: string | undefined): Promise<void> {
@@ -94,7 +96,10 @@ export class AuthService {
     );
   }
 
-  private async issueSession(user: User): Promise<Session> {
+  private async issueSession(
+    user: User,
+    persistente: boolean,
+  ): Promise<Session> {
     const profile = toUserProfile(user);
     const payload: JwtPayload = {
       sub: profile.id,
@@ -104,14 +109,17 @@ export class AuthService {
     };
 
     const refreshToken = randomBytes(48).toString('base64url');
-    const days = Number(this.config.get('REFRESH_TOKEN_DAYS', 7));
-    const refreshExpiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+    const horas = persistente
+      ? Number(this.config.get('REFRESH_TOKEN_DAYS', 7)) * 24
+      : SESION_CORTA_HORAS;
+    const refreshExpiresAt = new Date(Date.now() + horas * 60 * 60 * 1000);
 
     await this.refreshTokens.save(
       this.refreshTokens.create({
         tokenHash: AuthService.hashToken(refreshToken),
         userId: user.id,
         expiresAt: refreshExpiresAt,
+        persistente,
       }),
     );
 
@@ -119,6 +127,7 @@ export class AuthService {
       accessToken: await this.jwt.signAsync(payload),
       refreshToken,
       refreshExpiresAt,
+      persistente,
       user: profile,
     };
   }

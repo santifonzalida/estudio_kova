@@ -1,12 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { ESTUDIO } from '../../../core/estudio';
+import { LogoEstudio } from '../../landing/logo-estudio';
 import { authErrorMessage, safeReturnUrl } from '../auth-error';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink, LogoEstudio],
   templateUrl: './login.html',
 })
 export class Login {
@@ -20,7 +22,10 @@ export class Login {
   protected readonly form = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
+    recordar: [true],
   });
+
+  protected readonly nombreEstudio = `Estudio ${ESTUDIO.nombre}`;
 
   protected submit(): void {
     if (this.form.invalid) {

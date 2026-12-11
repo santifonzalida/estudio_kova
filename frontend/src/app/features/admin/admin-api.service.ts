@@ -1,0 +1,115 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import {
+  CambiosClase,
+  ClaseDetalle,
+  ClaseResumen,
+  ClienteAdmin,
+  Dashboard,
+  DatosAlumno,
+  FichaCliente,
+  FiltroAlumnos,
+  ListadoClientes,
+  NuevaClase,
+  ProfesionalAdmin,
+  ProfesionalForm,
+  ReservaAdmin,
+  ServicioAdmin,
+} from './admin.models';
+
+const API = '/api/admin';
+
+/** Endpoints del panel (requieren sesión; el interceptor agrega el token). */
+@Injectable({ providedIn: 'root' })
+export class AdminApi {
+  private readonly http = inject(HttpClient);
+
+  dashboard(): Observable<Dashboard> {
+    return this.http.get<Dashboard>(`${API}/dashboard`);
+  }
+
+  // ---------- Clases ----------
+
+  clases(desde: string, hasta: string, profesionalId?: number): Observable<ClaseResumen[]> {
+    const params: Record<string, string | number> = { desde, hasta };
+    if (profesionalId) params['profesionalId'] = profesionalId;
+    return this.http.get<ClaseResumen[]>(`${API}/clases`, { params });
+  }
+
+  clase(id: number): Observable<ClaseDetalle> {
+    return this.http.get<ClaseDetalle>(`${API}/clases/${id}`);
+  }
+
+  crearClase(datos: NuevaClase): Observable<ClaseResumen[]> {
+    return this.http.post<ClaseResumen[]>(`${API}/clases`, datos);
+  }
+
+  editarClase(id: number, cambios: CambiosClase): Observable<ClaseResumen> {
+    return this.http.patch<ClaseResumen>(`${API}/clases/${id}`, cambios);
+  }
+
+  cancelarClase(id: number): Observable<{ reservasCanceladas: number }> {
+    return this.http.post<{ reservasCanceladas: number }>(`${API}/clases/${id}/cancelar`, {});
+  }
+
+  agregarAlumno(claseId: number, datos: DatosAlumno): Observable<ReservaAdmin> {
+    return this.http.post<ReservaAdmin>(`${API}/clases/${claseId}/reservas`, datos);
+  }
+
+  // ---------- Reservas ----------
+
+  confirmarReserva(id: string): Observable<ReservaAdmin> {
+    return this.http.post<ReservaAdmin>(`${API}/reservas/${id}/confirmar`, {});
+  }
+
+  cancelarReserva(id: string): Observable<ReservaAdmin> {
+    return this.http.post<ReservaAdmin>(`${API}/reservas/${id}/cancelar`, {});
+  }
+
+  reenviarCorreo(id: string): Observable<ReservaAdmin> {
+    return this.http.post<ReservaAdmin>(`${API}/reservas/${id}/reenviar`, {});
+  }
+
+  // ---------- Catálogo y profesionales ----------
+
+  servicios(): Observable<ServicioAdmin[]> {
+    return this.http.get<ServicioAdmin[]>(`${API}/servicios`);
+  }
+
+  profesionales(): Observable<ProfesionalAdmin[]> {
+    return this.http.get<ProfesionalAdmin[]>(`${API}/profesionales`);
+  }
+
+  crearProfesional(datos: ProfesionalForm): Observable<ProfesionalAdmin> {
+    return this.http.post<ProfesionalAdmin>(`${API}/profesionales`, datos);
+  }
+
+  editarProfesional(id: number, datos: Partial<ProfesionalForm>): Observable<ProfesionalAdmin> {
+    return this.http.patch<ProfesionalAdmin>(`${API}/profesionales/${id}`, datos);
+  }
+
+  // ---------- Alumnos ----------
+
+  alumnos(estado?: FiltroAlumnos, q?: string): Observable<ListadoClientes> {
+    const params: Record<string, string> = {};
+    if (estado) params['estado'] = estado;
+    if (q?.trim()) params['q'] = q.trim();
+    return this.http.get<ListadoClientes>(`${API}/clientes`, { params });
+  }
+
+  alumno(id: string): Observable<FichaCliente> {
+    return this.http.get<FichaCliente>(`${API}/clientes/${id}`);
+  }
+
+  crearAlumno(datos: DatosAlumno): Observable<FichaCliente> {
+    return this.http.post<FichaCliente>(`${API}/clientes`, datos);
+  }
+
+  editarAlumno(
+    id: string,
+    datos: Partial<DatosAlumno> & { activo?: boolean },
+  ): Observable<ClienteAdmin> {
+    return this.http.patch<ClienteAdmin>(`${API}/clientes/${id}`, datos);
+  }
+}

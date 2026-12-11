@@ -14,7 +14,9 @@ export function mensajeError(error: unknown): string {
       case 0:
         return 'No se pudo conectar con el servidor. Revisá tu conexión y volvé a intentar.';
       case 400:
-        return 'Revisá los datos ingresados.';
+        return mensajeDelServidor(error) ?? 'Revisá los datos ingresados.';
+      case 403:
+        return 'No tenés permiso para hacer esto.';
       case 429:
         return 'Hiciste muchos intentos seguidos. Esperá un minuto y volvé a probar.';
       case 404:

@@ -64,4 +64,42 @@
   .link-volver {
     @apply self-start py-2 text-[15px] font-medium text-acento hover:text-acento-hover;
   }
+
+  /* Panel: tarjetas, etiquetas y botones chicos. */
+  .tarjeta {
+    @apply rounded-2xl border border-borde bg-white p-5;
+  }
+  .etiqueta {
+    @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap;
+  }
+  .etiqueta-ok {
+    @apply bg-acento-suave text-acento;
+  }
+  .etiqueta-pendiente {
+    @apply bg-pendiente-bg text-pendiente;
+  }
+  .etiqueta-neutra {
+    @apply bg-gris-2 text-texto-3;
+  }
+  .btn-chico {
+    @apply inline-flex h-9 items-center justify-center rounded-lg border border-borde-input bg-white px-3 text-[13px] text-texto hover:bg-gris disabled:opacity-60;
+  }
+  .btn-chico-primario {
+    @apply inline-flex h-9 items-center justify-center rounded-lg bg-acento px-3 text-[13px] font-semibold text-white hover:bg-acento-hover disabled:opacity-60;
+  }
+  .btn-panel {
+    @apply inline-flex h-11 items-center justify-center rounded-[10px] bg-acento px-4 font-semibold text-white no-underline hover:bg-acento-hover hover:text-white disabled:bg-borde disabled:text-texto-2;
+  }
+  .btn-panel-secundario {
+    @apply inline-flex h-11 items-center justify-center rounded-[10px] border border-borde-input bg-white px-4 font-medium text-texto no-underline hover:bg-gris hover:text-texto disabled:opacity-60;
+  }
+  .titulo-panel {
+    @apply m-0 font-display text-[32px] font-semibold;
+  }
+  .aviso-error {
+    @apply m-0 rounded-xl bg-[#fbe9e6] px-4 py-3 text-[15px] text-peligro;
+  }
+  .aviso-ok {
+    @apply m-0 rounded-[10px] bg-acento-suave px-3 py-2.5 text-sm font-medium text-acento;
+  }
 }

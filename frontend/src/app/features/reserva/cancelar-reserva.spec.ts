@@ -54,14 +54,12 @@ describe('CancelarReserva', () => {
   it('fuera de plazo muestra el motivo del servidor', async () => {
     const f = await setup();
     confirmarCancelacion(f);
-    http
-      .expectOne('/api/public/reservas/cancelar')
-      .flush(
-        {
-          message: 'Solo se puede cancelar hasta 3 h antes de la clase. Comunicate con el estudio.',
-        },
-        { status: 409, statusText: 'Conflict' },
-      );
+    http.expectOne('/api/public/reservas/cancelar').flush(
+      {
+        message: 'Solo se puede cancelar hasta 3 h antes de la clase. Comunicate con el estudio.',
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
     await f.whenStable();
     expect(f.nativeElement.textContent).toContain('No se puede cancelar');
     expect(f.nativeElement.textContent).toContain('hasta 3 h antes');

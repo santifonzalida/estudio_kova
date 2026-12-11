@@ -37,8 +37,35 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        title: `Panel · ${ESTUDIO.nombre}`,
-        loadComponent: () => import('./features/home/home').then((m) => m.Home),
+        title: `Dashboard · ${ESTUDIO.nombre}`,
+        loadComponent: () =>
+          import('./features/admin/dashboard/dashboard').then((m) => m.Dashboard),
+      },
+      {
+        path: 'calendario',
+        canActivate: [permissionsGuard('clases.read')],
+        title: `Calendario · ${ESTUDIO.nombre}`,
+        loadComponent: () =>
+          import('./features/admin/calendario/calendario').then((m) => m.Calendario),
+      },
+      {
+        path: 'alumnos',
+        canActivate: [permissionsGuard('clientes.read')],
+        title: `Alumnos · ${ESTUDIO.nombre}`,
+        loadComponent: () => import('./features/admin/alumnos/alumnos').then((m) => m.Alumnos),
+      },
+      {
+        path: 'profesionales',
+        canActivate: [permissionsGuard('profesionales.read')],
+        title: `Profesionales · ${ESTUDIO.nombre}`,
+        loadComponent: () =>
+          import('./features/admin/profesionales/profesionales').then((m) => m.Profesionales),
+      },
+      {
+        path: 'configuracion',
+        title: `Configuración · ${ESTUDIO.nombre}`,
+        loadComponent: () =>
+          import('./features/admin/configuracion/configuracion').then((m) => m.Configuracion),
       },
       {
         path: 'usuarios',

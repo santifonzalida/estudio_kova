@@ -7,7 +7,7 @@ import * as bcrypt from 'bcrypt';
 import { Role } from '../roles/entities/role.entity';
 import { User } from '../users/entities/user.entity';
 import { UsersService } from '../users/users.service';
-import { AuthService } from './auth.service';
+import { AuthService, SESION_CORTA_HORAS } from './auth.service';
 import { RefreshToken } from './entities/refresh-token.entity';
 
 describe('AuthService', () => {
@@ -110,6 +110,31 @@ describe('AuthService', () => {
       expect(days).toBeCloseTo(7, 1);
     });
 
+    it('sin "recordar" la sesión es corta y no persistente', async () => {
+      users.findByEmailWithPassword.mockResolvedValue(makeUser());
+
+      const session = await service.login({
+        email: 'ana@mail.com',
+        password: 'clave-correcta',
+        recordar: false,
+      });
+
+      const saved = refreshTokens.save.mock.calls[0][0] as RefreshToken;
+      expect(session.persistente).toBe(false);
+      expect(saved.persistente).toBe(false);
+      const horas = (saved.expiresAt.getTime() - Date.now()) / (60 * 60 * 1000);
+      expect(horas).toBeCloseTo(SESION_CORTA_HORAS, 1);
+    });
+
+    it('por defecto recuerda la sesión', async () => {
+      users.findByEmailWithPassword.mockResolvedValue(makeUser());
+      const session = await service.login({
+        email: 'ana@mail.com',
+        password: 'clave-correcta',
+      });
+      expect(session.persistente).toBe(true);
+    });
+
     it('rechaza una contraseña incorrecta', async () => {
       users.findByEmailWithPassword.mockResolvedValue(makeUser());
 
@@ -146,6 +171,18 @@ describe('AuthService', () => {
       expiresAt: new Date(Date.now() + 60_000),
       revokedAt: null,
       ...overrides,
+    });
+
+    it('al rotar conserva la elección de "recordar"', async () => {
+      refreshTokens.findOne.mockResolvedValue(stored({ persistente: false }));
+      refreshTokens.update.mockResolvedValue({ affected: 1 });
+      users.findById.mockResolvedValue(makeUser());
+
+      const session = await service.refresh('raw');
+
+      expect(session.persistente).toBe(false);
+      const saved = refreshTokens.save.mock.calls[0][0] as RefreshToken;
+      expect(saved.persistente).toBe(false);
     });
 
     it('sin cookie responde 401', async () => {

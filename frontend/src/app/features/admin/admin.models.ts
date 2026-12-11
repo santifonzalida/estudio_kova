@@ -1,0 +1,152 @@
+import { EstadoReserva, TipoServicio } from '../reserva/reserva.models';
+
+export type EstadoClase = 'ACTIVA' | 'CANCELADA';
+
+export interface ClaseResumen {
+  id: number;
+  servicioId: number;
+  servicio: string;
+  profesional: { id: number; nombre: string };
+  inicio: string;
+  fin: string;
+  fecha: string;
+  hora: string;
+  duracionMin: number;
+  cupo: number;
+  ocupados: number;
+  libres: number;
+  sala: string | null;
+  estado: EstadoClase;
+  serieId: number | null;
+}
+
+export interface ClienteBasico {
+  id: string;
+  nombre: string;
+  apellido: string;
+  email: string;
+  telefono: string;
+}
+
+export interface ClaseDetalle extends ClaseResumen {
+  confirmados: number;
+  pendientes: number;
+  reservas: {
+    id: string;
+    estado: EstadoReserva;
+    primeraVez: boolean;
+    venceEn: string;
+    cliente: ClienteBasico;
+  }[];
+}
+
+export interface ReservaAdmin {
+  id: string;
+  estado: EstadoReserva;
+  primeraVez: boolean;
+  venceEn: string;
+  createdAt: string;
+  confirmadaEn: string | null;
+  cliente: ClienteBasico;
+  clase: {
+    id: number | null;
+    servicio: string;
+    profesional: string;
+    fecha: string;
+    hora: string;
+    horaFin: string;
+  };
+}
+
+export interface Dashboard {
+  fecha: string;
+  reservasHoy: number;
+  sinConfirmar: number;
+  alumnosActivos: number;
+  alumnosNuevosMes: number;
+  ocupacionSemanal: number | null;
+  clasesHoy: ClaseResumen[];
+  pendientes: ReservaAdmin[];
+}
+
+export interface ServicioAdmin {
+  id: number;
+  nombre: string;
+  tipo: TipoServicio;
+  activo: boolean;
+  duracionMin: number;
+  categoria: { id: number; nombre: string };
+}
+
+export interface ProfesionalAdmin {
+  id: number;
+  nombre: string;
+  especialidad: string;
+  email: string | null;
+  telefono: string | null;
+  activo: boolean;
+  mostrarEnSitio: boolean;
+  orden: number;
+  servicios: { id: number; nombre: string }[];
+  clasesSemana: number;
+  alumnos: number;
+}
+
+export interface ProfesionalForm {
+  nombre: string;
+  especialidad: string;
+  email: string | null;
+  telefono: string | null;
+  mostrarEnSitio: boolean;
+  servicioIds: number[];
+  activo?: boolean;
+}
+
+export interface NuevaClase {
+  servicioId: number;
+  profesionalId: number;
+  fecha: string;
+  hora: string;
+  duracionMin: number;
+  cupo: number;
+  sala: string | null;
+  repetirSemanal: boolean;
+}
+
+export type CambiosClase = Partial<
+  Pick<NuevaClase, 'profesionalId' | 'fecha' | 'hora' | 'duracionMin' | 'cupo' | 'sala'>
+>;
+
+export type EstadoCliente = 'ACTIVO' | 'INVITADO' | 'INACTIVO';
+export type FiltroAlumnos = 'activos' | 'invitados' | 'inactivos';
+
+export interface ClienteAdmin extends ClienteBasico {
+  activo: boolean;
+  estado: EstadoCliente;
+  createdAt: string;
+  proximaClase: { inicio: string; fecha: string; hora: string; servicio: string } | null;
+}
+
+export interface ListadoClientes {
+  items: ClienteAdmin[];
+  totales: { todos: number; activos: number; invitados: number; inactivos: number };
+}
+
+export interface FichaCliente extends ClienteAdmin {
+  reservas: {
+    id: string;
+    estado: EstadoReserva;
+    servicio: string;
+    profesional: string;
+    inicio: string;
+    fecha: string;
+    hora: string;
+  }[];
+}
+
+export interface DatosAlumno {
+  nombre: string;
+  apellido: string;
+  email: string;
+  telefono: string;
+}

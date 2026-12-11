@@ -15,4 +15,6 @@ export interface SessionResponse {
 export interface LoginRequest {
   email: string;
   password: string;
+  /** "Mantener la sesión iniciada" (por defecto, sí). */
+  recordar?: boolean;
 }

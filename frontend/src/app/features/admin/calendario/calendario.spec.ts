@@ -1,0 +1,127 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { ComponentFixture } from '@angular/core/testing';
+import { hoyEnEstudio } from '../../../core/formato';
+import { boton, clase, detalle, escribir, montar, PROFESIONAL, SERVICIOS, texto } from '../testing';
+import { Calendario } from './calendario';
+
+describe('Calendario', () => {
+  let fixture: ComponentFixture<Calendario>;
+  let http: HttpTestingController;
+
+  async function setup() {
+    ({ fixture, http } = montar(Calendario));
+    http.expectOne('/api/admin/profesionales').flush([PROFESIONAL]);
+    http.expectOne('/api/admin/servicios').flush(SERVICIOS);
+    http.expectOne((r) => r.url === '/api/admin/clases').flush([clase()]);
+    await fixture.whenStable();
+  }
+
+  afterEach(() => http.verify());
+
+  it('muestra la semana y abre el detalle de una clase', async () => {
+    await setup();
+    expect(texto(fixture)).toContain('L. Ferreyra');
+    expect(texto(fixture)).toContain('2/6');
+
+    boton(fixture, '11:00').click();
+    http.expectOne('/api/admin/clases/100').flush(detalle());
+    await fixture.whenStable();
+    const t = texto(fixture);
+    expect(t).toContain('1 confirmados');
+    expect(t).toContain('1 invitados');
+    expect(t).toContain('Ana Bravo');
+    expect(t).toContain('Primera clase');
+  });
+
+  it('cambiar de semana pide el rango nuevo', async () => {
+    await setup();
+    (
+      fixture.nativeElement.querySelector('[aria-label="Semana siguiente"]') as HTMLButtonElement
+    ).click();
+    const req = http.expectOne((r) => r.url === '/api/admin/clases');
+    expect(req.request.params.get('desde')! > hoyEnEstudio()).toBe(true);
+    req.flush([]);
+    await fixture.whenStable();
+    expect(texto(fixture)).toContain('Sin clases');
+  });
+
+  it('crea una clase semanal', async () => {
+    await setup();
+    boton(fixture, '+ Nueva clase').click();
+    await fixture.whenStable();
+
+    const prof = fixture.nativeElement.querySelector('#n-prof') as HTMLSelectElement;
+    prof.selectedIndex = 1; // Lucía (la única que dicta Pilates)
+    prof.dispatchEvent(new Event('change'));
+    escribir(fixture, '#n-hora', '18:00');
+    (fixture.nativeElement.querySelector('form') as HTMLFormElement).dispatchEvent(
+      new Event('submit'),
+    );
+
+    const req = http.expectOne({ method: 'POST', url: '/api/admin/clases' });
+    expect(req.request.body).toMatchObject({
+      servicioId: 1,
+      profesionalId: 5,
+      hora: '18:00',
+      duracionMin: 50,
+      cupo: 6,
+      repetirSemanal: true,
+      sala: null,
+    });
+    req.flush([clase(), clase({ id: 101 })]);
+    http.expectOne((r) => r.url === '/api/admin/clases').flush([]);
+    await fixture.whenStable();
+    expect(texto(fixture)).toContain('Se crearon 2 clases');
+  });
+
+  it('agrega un alumno a la clase', async () => {
+    await setup();
+    boton(fixture, '11:00').click();
+    http.expectOne('/api/admin/clases/100').flush(detalle());
+    await fixture.whenStable();
+
+    boton(fixture, 'Agregar alumno').click();
+    await fixture.whenStable();
+    escribir(fixture, '#a-nombre', 'Lara');
+    escribir(fixture, '#a-apellido', 'Sosa');
+    escribir(fixture, '#a-email', 'lara@mail.com');
+    escribir(fixture, '#a-tel', '1122334455');
+    (
+      fixture.nativeElement.querySelector('app-detalle-clase form') as HTMLFormElement
+    ).dispatchEvent(new Event('submit'));
+
+    const req = http.expectOne({ method: 'POST', url: '/api/admin/clases/100/reservas' });
+    expect(req.request.body).toEqual({
+      nombre: 'Lara',
+      apellido: 'Sosa',
+      email: 'lara@mail.com',
+      telefono: '1122334455',
+    });
+    req.flush({});
+    http.expectOne((r) => r.url === '/api/admin/clases').flush([clase({ ocupados: 3 })]);
+    http.expectOne('/api/admin/clases/100').flush(detalle());
+    await fixture.whenStable();
+    expect(texto(fixture)).toContain('Lara Sosa quedó anotado.');
+  });
+
+  it('cancelar la clase pide confirmación', async () => {
+    await setup();
+    boton(fixture, '11:00').click();
+    http.expectOne('/api/admin/clases/100').flush(detalle());
+    await fixture.whenStable();
+
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    boton(fixture, 'Cancelar clase y avisar por correo').click();
+    expect(confirmar).toHaveBeenCalledWith(expect.stringContaining('Se cancelan 2 reservas'));
+    http.expectNone('/api/admin/clases/100/cancelar');
+
+    confirmar.mockReturnValue(true);
+    boton(fixture, 'Cancelar clase y avisar por correo').click();
+    http.expectOne('/api/admin/clases/100/cancelar').flush({ reservasCanceladas: 2 });
+    http.expectOne((r) => r.url === '/api/admin/clases').flush([clase({ estado: 'CANCELADA' })]);
+    http.expectOne('/api/admin/clases/100').flush(detalle({ estado: 'CANCELADA' }));
+    await fixture.whenStable();
+    expect(texto(fixture)).toContain('Clase cancelada');
+    confirmar.mockRestore();
+  });
+});

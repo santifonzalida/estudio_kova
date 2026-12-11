@@ -32,6 +32,10 @@ export class RefreshToken {
   @Column({ name: 'expires_at', type: 'timestamptz' })
   expiresAt: Date;
 
+  /** "Mantener la sesión iniciada": la cookie sobrevive al cierre del navegador. */
+  @Column({ default: true })
+  persistente: boolean;
+
   @Column({ name: 'revoked_at', type: 'timestamptz', nullable: true })
   revokedAt: Date | null;
 

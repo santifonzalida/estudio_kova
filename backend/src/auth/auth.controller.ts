@@ -85,9 +85,10 @@ export class AuthController {
   }
 
   private respond(res: Response, session: Session): SessionResponse {
+    // Sin "recordar", cookie de sesión: el navegador la borra al cerrarse.
     res.cookie(REFRESH_COOKIE, session.refreshToken, {
       ...this.cookieOptions(),
-      expires: session.refreshExpiresAt,
+      ...(session.persistente ? { expires: session.refreshExpiresAt } : {}),
     });
     return { accessToken: session.accessToken, user: session.user };
   }

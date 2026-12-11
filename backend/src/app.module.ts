@@ -8,6 +8,8 @@ import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
 import { CatalogoModule } from './catalogo/catalogo.module';
 import { ClasesModule } from './clases/clases.module';
+import { ClientesModule } from './clientes/clientes.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 import { connectionOptions, MIGRATIONS_GLOB } from './database/data-source';
 import { ProfesionalesModule } from './profesionales/profesionales.module';
 import { ReservasModule } from './reservas/reservas.module';
@@ -39,6 +41,8 @@ import { UsersModule } from './users/users.module';
     ProfesionalesModule,
     ClasesModule,
     ReservasModule,
+    ClientesModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [AppService],

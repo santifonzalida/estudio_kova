@@ -30,6 +30,8 @@ export interface Session {
   accessToken: string;
   refreshToken: string;
   refreshExpiresAt: Date;
+  /** false: la cookie es de sesión (se borra al cerrar el navegador). */
+  persistente: boolean;
   user: UserProfile;
 }
 

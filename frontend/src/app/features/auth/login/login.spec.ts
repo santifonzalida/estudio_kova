@@ -66,7 +66,11 @@ describe('Login', () => {
     fill(fixture, 'ana@mail.com', 'secreta');
     await submit(fixture);
 
-    expect(auth.login).toHaveBeenCalledWith({ email: 'ana@mail.com', password: 'secreta' });
+    expect(auth.login).toHaveBeenCalledWith({
+      email: 'ana@mail.com',
+      password: 'secreta',
+      recordar: true,
+    });
     expect(router.navigateByUrl).toHaveBeenCalledWith('/usuarios');
   });
 
