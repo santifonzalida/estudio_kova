@@ -81,19 +81,32 @@ export class AuthService {
     return this.issueSession(user, stored.persistente);
   }
 
+  /**
+   * Revoca este refresh token y además invalida los access tokens del
+   * usuario: si alguien copió el de esta sesión, deja de servirle ya.
+   * Las otras sesiones del usuario no se cierran: su próximo request da 401
+   * y el frontend renueva el access token con su propio refresh token.
+   */
   async logout(rawToken: string | undefined): Promise<void> {
     if (!rawToken) return;
+    const stored = await this.refreshTokens.findOne({
+      where: { tokenHash: AuthService.hashToken(rawToken) },
+    });
+    if (!stored) return;
     await this.refreshTokens.update(
-      { tokenHash: AuthService.hashToken(rawToken), revokedAt: IsNull() },
+      { id: stored.id, revokedAt: IsNull() },
       { revokedAt: new Date() },
     );
+    await this.users.invalidarSesiones(stored.userId);
   }
 
+  /** Cierra todas las sesiones: refresh tokens revocados y access tokens inválidos. */
   async revokeAll(userId: string): Promise<void> {
     await this.refreshTokens.update(
       { userId, revokedAt: IsNull() },
       { revokedAt: new Date() },
     );
+    await this.users.invalidarSesiones(userId);
   }
 
   private async issueSession(
@@ -106,6 +119,7 @@ export class AuthService {
       email: profile.email,
       roles: profile.roles,
       permissions: profile.permissions,
+      ver: user.tokenVersion,
     };
 
     const refreshToken = randomBytes(48).toString('base64url');

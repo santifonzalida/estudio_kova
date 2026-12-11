@@ -50,6 +50,25 @@ export class UsersService {
     });
   }
 
+  /** Lo mínimo para validar un access token en cada request. */
+  findTokenState(
+    id: string,
+  ): Promise<Pick<User, 'id' | 'activo' | 'tokenVersion'> | null> {
+    return this.users.findOne({
+      select: { id: true, activo: true, tokenVersion: true },
+      where: { id },
+      loadEagerRelations: false,
+    });
+  }
+
+  /**
+   * Invalida al instante todos los access tokens del usuario. Llamar al
+   * desactivarlo o al cambiarle roles, permisos o contraseña.
+   */
+  async invalidarSesiones(id: string): Promise<void> {
+    await this.users.increment({ id }, 'tokenVersion', 1);
+  }
+
   /** Incluye passwordHash: usar solo para validar credenciales. */
   findByEmailWithPassword(email: string): Promise<User | null> {
     return this.users

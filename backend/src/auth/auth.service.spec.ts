@@ -30,6 +30,7 @@ describe('AuthService', () => {
       nombre: 'Ana',
       apellido: 'Pérez',
       activo: true,
+      tokenVersion: 3,
       passwordHash,
       roles: [adminRole],
       ...overrides,
@@ -38,6 +39,7 @@ describe('AuthService', () => {
   const users = {
     findById: jest.fn(),
     findByEmailWithPassword: jest.fn(),
+    invalidarSesiones: jest.fn(),
   };
   const jwt = { signAsync: jest.fn().mockResolvedValue('access-token') };
   const refreshTokens = {
@@ -90,6 +92,7 @@ describe('AuthService', () => {
         email: 'ana@mail.com',
         roles: ['ADMIN'],
         permissions: ['users.read', 'users.write'],
+        ver: 3,
       });
     });
 
@@ -229,6 +232,7 @@ describe('AuthService', () => {
         expect.objectContaining({ userId: 'user-1' }),
         { revokedAt: expect.any(Date) },
       );
+      expect(users.invalidarSesiones).toHaveBeenCalledWith('user-1');
       expect(refreshTokens.save).not.toHaveBeenCalled();
     });
 
@@ -256,12 +260,24 @@ describe('AuthService', () => {
   });
 
   describe('logout', () => {
-    it('revoca el refresh token recibido', async () => {
+    it('revoca el refresh token e invalida los access tokens del usuario', async () => {
+      refreshTokens.findOne.mockResolvedValue({ id: 'rt-1', userId: 'user-1' });
       await service.logout('raw');
+      expect(refreshTokens.findOne).toHaveBeenCalledWith({
+        where: { tokenHash: AuthService.hashToken('raw') },
+      });
       expect(refreshTokens.update).toHaveBeenCalledWith(
-        expect.objectContaining({ tokenHash: AuthService.hashToken('raw') }),
+        expect.objectContaining({ id: 'rt-1' }),
         { revokedAt: expect.any(Date) },
       );
+      expect(users.invalidarSesiones).toHaveBeenCalledWith('user-1');
+    });
+
+    it('con un token desconocido no invalida nada', async () => {
+      refreshTokens.findOne.mockResolvedValue(null);
+      await service.logout('raw');
+      expect(refreshTokens.update).not.toHaveBeenCalled();
+      expect(users.invalidarSesiones).not.toHaveBeenCalled();
     });
 
     it('sin cookie no hace nada', async () => {

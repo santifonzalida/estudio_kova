@@ -6,6 +6,8 @@ export interface JwtPayload {
   email: string;
   roles: string[];
   permissions: string[];
+  /** tokenVersion del usuario al emitir el token. */
+  ver: number;
 }
 
 /** Usuario autenticado disponible en req.user (ver @CurrentUser). */

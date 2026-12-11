@@ -32,6 +32,14 @@ export class User {
   @Column({ default: true })
   activo: boolean;
 
+  /**
+   * Va dentro de cada access token. Al incrementarlo, todos los access
+   * tokens emitidos antes dejan de valer al instante (ver JwtStrategy).
+   */
+  @Exclude()
+  @Column({ name: 'token_version', default: 0 })
+  tokenVersion: number;
+
   @ManyToMany(() => Role, { eager: true })
   @JoinTable({
     name: 'user_roles',

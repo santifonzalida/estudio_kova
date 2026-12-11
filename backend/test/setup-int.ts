@@ -1,5 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import * as cookieParser from 'cookie-parser';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { AvisoReserva, Notificador } from '../src/reservas/notificador';
@@ -56,6 +57,9 @@ export async function crearAppDePrueba(): Promise<{
     .useValue(notificador)
     .compile();
   const app = moduleRef.createNestApplication({ logger: ['error'] });
+  // Igual que main.ts, para las pruebas que hacen requests HTTP.
+  app.use(cookieParser());
+  app.setGlobalPrefix('api');
   await app.init();
   return { app, ds: app.get(DataSource), notificador };
 }
