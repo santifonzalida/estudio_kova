@@ -1,73 +1,66 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="200" alt="Nest Logo" /></a>
-</p>
+# Backend — API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API REST con **NestJS 10**, **TypeORM** y **PostgreSQL**. Todas las rutas cuelgan de `/api`.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Cómo levantarla: [README de la raíz](../README.md#puesta-en-marcha) · Cómo está diseñada: [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md)
 
-## Description
+## Estructura de `src/`
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+| Módulo | Qué hace | Rutas |
+| --- | --- | --- |
+| `auth/` | Login, refresh token rotativo, logout y guards globales. | `/auth/*` |
+| `users/`, `roles/` | Usuarios del panel, roles y permisos. | `/users` |
+| `catalogo/` | Categorías y servicios. | `/public/categorias`, `/admin/categorias`, `/admin/servicios` |
+| `profesionales/` | Profesionales y qué servicios realizan. | `/public/profesionales`, `/admin/profesionales` |
+| `clases/` | Clases sueltas y series semanales; cron que genera las próximas semanas. | `/public/clases`, `/admin/clases` |
+| `reservas/` | Reservar, confirmar y cancelar; cron que vence las pendientes. | `/public/reservas/*`, `/admin/reservas/*` |
+| `clientes/` | Personas que reservan ("Alumnos" en el panel). | `/admin/clientes` |
+| `dashboard/` | Indicadores del inicio del panel. | `/admin/dashboard` |
+| `common/` | Fechas en la zona del estudio, tokens y utilidades. | — |
+| `database/` | Conexión, migraciones y seed. | — |
 
-## Installation
+**Convención de rutas:**
+- `/api/public/*` no requiere sesión. Los endpoints que reciben datos personales o tokens tienen un límite de 10 requests por minuto por IP.
+- `/api/admin/*` requiere sesión y el permiso correspondiente (`@RequirePermissions`).
 
-```bash
-$ npm install
-```
+## Variables de entorno
 
-## Running the app
+Todas están documentadas en [`.env.example`](.env.example). Las que conviene conocer:
 
-```bash
-# development
-$ npm run start
+| Variable | Para qué |
+| --- | --- |
+| `DB_*` | Conexión a Postgres. |
+| `DB_MIGRATIONS_RUN` | Si es `true`, aplica las migraciones pendientes al iniciar. |
+| `JWT_ACCESS_SECRET` | Firma de los access tokens. **Obligatoria** y distinta en cada entorno. |
+| `COOKIE_SECURE`, `TRUST_PROXY` | En producción, `true` (HTTPS y proxy inverso). |
+| `STUDIO_TIMEZONE` | Zona horaria del estudio; con ella se interpretan las fechas y horas que se cargan. |
+| `APP_URL` | URL pública del frontend, para armar los enlaces de los correos. |
+| `RESERVA_VENCE_HORAS_ANTES`, `RESERVA_PLAZO_CORTO_MIN`, `CANCELACION_HORAS_ANTES` | Plazos de las reglas de reserva. |
 
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
-```
-
-## Test
+## Tests
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm test            # unitarios (*.spec.ts junto al código)
+npm run test:int    # integración (test/*.int-spec.ts)
 ```
 
-## Support
+Los tests de integración:
+- levantan la app completa contra `estudio_kova_test`, o contra `TEST_DB_NAME` si está definida;
+- aplican las migraciones y vacían las tablas entre tests;
+- **se niegan a correr si el nombre de la base no termina en `_test`**, para no borrar datos reales.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+Cubren lo que un mock no puede probar: concurrencia (cinco reservas simultáneas por el último lugar), restricciones de la base y el flujo HTTP real de autenticación.
 
-## Stay in touch
+## Migraciones
 
-- Author - [Kamil Myśliwiec](https://kamilmysliwiec.com)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+El esquema se maneja **solo con migraciones**; `synchronize` está desactivado. Al cambiar una entidad:
 
-## License
+```bash
+npm run migration:generate -- src/database/migrations/NombreDescriptivo
+```
 
-Nest is [MIT licensed](LICENSE).
+Revisá el SQL generado y commitealo junto con el cambio. Una migración que ya se aplicó en otro entorno no se edita: si algo quedó mal, se corrige con una migración nueva.
+
+## Correos
+
+Por ahora, `Notificador` se implementa con `LogNotificador`, que escribe en la consola los enlaces de confirmar y cancelar. Para enviar correos reales hay que crear otra implementación de `Notificador` y registrarla en `reservas.module.ts`.

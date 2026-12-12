@@ -1,59 +1,49 @@
-# Frontend
+# Frontend — Sitio público y panel
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.0.7.
+**Angular 22**, con componentes standalone, signals y sin zone.js, y **Tailwind CSS 4**. Tests con **Vitest**.
 
-## Development server
+Cómo levantarlo: [README de la raíz](../README.md#puesta-en-marcha) · Cómo está diseñado: [docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md)
 
-To start a local development server, run:
+## Rutas
 
-```bash
-ng serve
-```
+| Ruta | Pantalla | Acceso |
+| --- | --- | --- |
+| `/` | Landing: datos del estudio y reserva en 3 pasos. | Pública |
+| `/reserva/confirmar?token=…` | Confirmar una reserva desde el correo. | Pública |
+| `/reserva/cancelar?token=…` | Cancelar una reserva desde el correo. | Pública |
+| `/admin/login` | Login del panel. | Solo sin sesión |
+| `/admin` | Dashboard. | Con sesión |
+| `/admin/calendario`, `/alumnos`, `/profesionales`, `/usuarios`, `/configuracion` | Pantallas del panel. | Con sesión y el permiso de cada una |
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Estructura de `src/app/`
 
-## Code scaffolding
+| Carpeta | Qué hay |
+| --- | --- |
+| `core/auth/` | Sesión: servicio, interceptor (agrega el token y lo renueva ante un 401) y guards. |
+| `core/estudio.ts` | **Datos del estudio** (nombre, dirección, teléfono, WhatsApp, horario). Hoy tienen marcadores `[Nombre]`: completarlos acá. |
+| `core/formato.ts` | Precios, duraciones y fechas en la zona del estudio. |
+| `features/landing/` | Landing y los pasos de la reserva. |
+| `features/reserva/` | API pública, páginas de confirmar y cancelar, calendario `.ics`. |
+| `features/admin/` | Pantallas del panel y su servicio de API. |
+| `features/auth/` | Login. |
+| `layout/shell.ts` | Menú lateral del panel. |
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Estilos
 
-```bash
-ng generate component component-name
-```
+Los colores y tipografías del diseño están definidos como tokens en [`src/styles.css`](src/styles.css) y se usan como clases de Tailwind: `bg-acento`, `text-texto-2`, `border-borde`, `font-display`.
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+En el mismo archivo hay componentes reutilizables: `.campo`, `.btn-primario`, `.btn-panel`, `.tarjeta`, `.etiqueta-ok` y otros.
 
-```bash
-ng generate --help
-```
+Para cambiar un color en todo el sitio, alcanza con cambiar el token.
 
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+## Tests
 
 ```bash
-ng test
+npx ng test --watch=false
 ```
 
-## Running end-to-end tests
+Los tests de componentes montan cada pantalla con `HttpTestingController` y simulan las respuestas del backend, sin necesidad de un servidor.
 
-For end-to-end (e2e) testing, run:
+## Desarrollo
 
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+`npm start` levanta el sitio en http://localhost:4200 y reenvía `/api` al backend en el puerto 3000 ([`proxy.conf.json`](proxy.conf.json)). El backend tiene que estar corriendo.
