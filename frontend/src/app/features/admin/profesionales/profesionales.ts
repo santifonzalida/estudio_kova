@@ -8,6 +8,8 @@ import { ProfesionalAdmin, ProfesionalForm, ServicioAdmin } from '../admin.model
 
 @Component({
   selector: 'app-profesionales',
+  // Las secciones de la página se separan entre sí (el host es el contenedor).
+  host: { class: 'flex flex-col gap-6' },
   imports: [ReactiveFormsModule],
   template: `
     <div class="flex flex-col gap-1">

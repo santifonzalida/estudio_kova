@@ -8,6 +8,8 @@ import { Dashboard as DatosDashboard, ReservaAdmin } from '../admin.models';
 
 @Component({
   selector: 'app-dashboard',
+  // Las secciones de la página se separan entre sí (el host es el contenedor).
+  host: { class: 'flex flex-col gap-8' },
   imports: [RouterLink],
   template: `
     <div class="flex flex-wrap items-end justify-between gap-4">
@@ -35,7 +37,7 @@ import { Dashboard as DatosDashboard, ReservaAdmin } from '../admin.models';
     }
 
     @if (datos(); as d) {
-      <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-6">
         <div
           class="flex flex-col gap-1.5 rounded-[14px] border border-borde bg-white px-5 py-[18px]"
         >
@@ -86,7 +88,7 @@ import { Dashboard as DatosDashboard, ReservaAdmin } from '../admin.models';
         </div>
       </div>
 
-      <div class="flex flex-wrap items-start gap-6">
+      <div class="flex flex-wrap items-start gap-8">
         <section
           class="flex min-w-0 flex-[1_1_340px] flex-col gap-3.5 tarjeta"
           aria-labelledby="h-hoy"

@@ -18,6 +18,8 @@ const PESTANIAS: { id: Pestania; label: string }[] = [
 
 @Component({
   selector: 'app-alumnos',
+  // Las secciones de la página se separan entre sí (el host es el contenedor).
+  host: { class: 'flex flex-col gap-6' },
   imports: [FichaAlumno],
   template: `
     <div class="flex flex-wrap items-end justify-between gap-4">

@@ -7,6 +7,8 @@ import { ESTUDIO } from '../../../core/estudio';
  */
 @Component({
   selector: 'app-configuracion',
+  // Las secciones de la página se separan entre sí (el host es el contenedor).
+  host: { class: 'flex flex-col gap-6' },
   template: `
     <div class="flex flex-col gap-1">
       <h1 class="titulo-panel">Configuración</h1>
