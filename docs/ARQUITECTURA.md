@@ -2,6 +2,8 @@
 
 Cómo está construido el sistema y por qué. Qué hace cada pantalla y cada regla de negocio está en [ESPECIFICACION.md](ESPECIFICACION.md); cómo levantarlo, en el [README](../README.md).
 
+Cada decisión importante tiene su registro con las alternativas que se descartaron, en [decisiones/](decisiones/README.md).
+
 ## Vista general
 
 ```mermaid

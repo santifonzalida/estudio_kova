@@ -5,7 +5,7 @@ Sistema de reservas para un estudio de estética y pilates:
 - **Sitio público:** muestra el estudio y sus servicios. Cualquier persona reserva una clase sin crear cuenta y confirma su lugar desde un correo.
 - **Panel de administración:** gestiona clases, profesionales, alumnos y reservas.
 
-Qué hace el sistema y por qué: [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md) · Cómo está construido: [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) · Diseño: [docs/diseno/](docs/diseno/)
+Qué hace el sistema y por qué: [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md) · Cómo está construido: [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) · Por qué se decidió así: [docs/decisiones/](docs/decisiones/README.md) · Diseño: [docs/diseno/](docs/diseno/)
 
 ## Estructura
 
@@ -13,7 +13,7 @@ Qué hace el sistema y por qué: [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md
 | --- | --- |
 | [`backend/`](backend/) | API REST con NestJS, TypeORM y PostgreSQL. |
 | [`frontend/`](frontend/) | Sitio público y panel con Angular y Tailwind. |
-| [`docs/`](docs/) | Especificación, arquitectura y diseño. |
+| [`docs/`](docs/) | Especificación, arquitectura, registro de decisiones y diseño. |
 | [`.github/workflows/`](.github/workflows/) | CI: build y tests de ambos proyectos en cada push. |
 
 ## Requisitos
