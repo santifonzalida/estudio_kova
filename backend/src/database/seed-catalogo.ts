@@ -24,6 +24,7 @@ const PILATES = {
     'Clases en grupos reducidos para todos los niveles. Trabajamos fuerza, postura, respiración y movilidad, con atención personalizada.',
   descripcionLarga:
     'Clases en grupos reducidos, abiertas a todas las personas sin importar su experiencia. La profesional adapta cada ejercicio a quien lo hace, para trabajar fuerza, postura, respiración y movilidad de forma segura.',
+  indicaciones: 'Llegá 10 minutos antes y traé medias antideslizantes.',
 };
 
 /** Crea lo que falte; no modifica lo que ya existe. Devuelve qué creó. */

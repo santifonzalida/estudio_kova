@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToMany,
   ManyToOne,
@@ -21,7 +22,13 @@ export enum TipoServicio {
   TURNO = 'TURNO',
 }
 
+/**
+ * El nombre no se repite dentro de una categoría, sin distinguir mayúsculas.
+ * Es un índice sobre lower(nombre), que TypeORM no sabe expresar: lo crea la
+ * migración CatalogoServicios y `synchronize: false` evita que lo borre.
+ */
 @Entity('servicios')
+@Index('UQ_servicios_categoria_nombre', { synchronize: false })
 export class Servicio {
   @PrimaryGeneratedColumn()
   id: number;
@@ -74,6 +81,10 @@ export class Servicio {
   /** Recuadro opcional "Este servicio incluye". */
   @Column({ type: 'text', nullable: true })
   incluye: string | null;
+
+  /** Qué tiene que saber quien reserva; se muestra al confirmar. */
+  @Column({ type: 'text', nullable: true })
+  indicaciones: string | null;
 
   @Column({ default: true })
   activo: boolean;

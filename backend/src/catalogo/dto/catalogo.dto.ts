@@ -1,5 +1,7 @@
 import { PartialType } from '@nestjs/mapped-types';
 import {
+  ArrayUnique,
+  IsArray,
   IsBoolean,
   IsEnum,
   IsInt,
@@ -12,14 +14,17 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import { Recortar, VacioComoNull } from '../../common/transformar';
 import { TipoServicio } from '../entities/servicio.entity';
 
 export class CreateCategoriaDto {
+  @Recortar()
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
   nombre: string;
 
+  /** Sin valor, la categoría nueva va al final. */
   @IsOptional()
   @IsInt()
   orden?: number;
@@ -29,12 +34,17 @@ export class CreateCategoriaDto {
   activa?: boolean;
 }
 
-export class UpdateCategoriaDto extends PartialType(CreateCategoriaDto) {}
+// skipNullProperties: false = se puede omitir un campo, pero no mandar null en
+// los obligatorios (ej: nombre).
+export class UpdateCategoriaDto extends PartialType(CreateCategoriaDto, {
+  skipNullProperties: false,
+}) {}
 
 export class CreateServicioDto {
   @IsInt()
   categoriaId: number;
 
+  @Recortar()
   @IsString()
   @IsNotEmpty()
   @MaxLength(150)
@@ -62,28 +72,47 @@ export class CreateServicioDto {
   precioTransferencia?: number | null;
 
   @IsOptional()
+  @Recortar()
   @IsString()
   @MaxLength(500)
   descripcion?: string;
 
   @IsOptional()
+  @Recortar()
   @IsString()
   @MaxLength(5000)
   descripcionLarga?: string;
 
   @IsOptional()
-  @ValidateIf((_, v) => v !== null)
+  @VacioComoNull()
   @IsString()
   @MaxLength(500)
   incluye?: string | null;
+
+  /** Qué tiene que saber quien reserva, ej: "Traé medias antideslizantes". */
+  @IsOptional()
+  @VacioComoNull()
+  @IsString()
+  @MaxLength(500)
+  indicaciones?: string | null;
+
+  /** Profesionales que lo realizan. Reemplaza la lista completa. */
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsInt({ each: true })
+  profesionalIds?: number[];
 
   @IsOptional()
   @IsBoolean()
   activo?: boolean;
 
+  /** Sin valor, el servicio nuevo va al final de su categoría. */
   @IsOptional()
   @IsInt()
   orden?: number;
 }
 
-export class UpdateServicioDto extends PartialType(CreateServicioDto) {}
+export class UpdateServicioDto extends PartialType(CreateServicioDto, {
+  skipNullProperties: false,
+}) {}

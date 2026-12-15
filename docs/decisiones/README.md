@@ -15,6 +15,7 @@ Cada archivo explica **una** decisión de arquitectura o de producto que no se d
 | [0009](0009-refresh-token-rotativo-en-cookie.md) | Access token corto en memoria y refresh token rotativo en cookie | Aceptada |
 | [0010](0010-estado-del-alumno-calculado.md) | Calcular el estado del alumno en lugar de guardarlo | Aceptada |
 | [0011](0011-token-version.md) | Invalidar access tokens al instante con `tokenVersion` | Aceptada |
+| [0012](0012-desactivar-servicios-sin-cancelar.md) | Desactivar servicios sin cancelar sus clases | Aceptada |
 
 ## Cómo agregar una
 

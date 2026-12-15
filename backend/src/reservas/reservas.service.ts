@@ -59,6 +59,8 @@ export interface DatosReserva {
   inicio: Date;
   fin: Date;
   sala: string | null;
+  /** Indicaciones del servicio, ej: "Traé medias antideslizantes". */
+  indicaciones: string | null;
   venceEn: Date;
   /** Hasta cuándo puede cancelar por su cuenta. */
   cancelableHasta: Date;
@@ -535,6 +537,7 @@ export class ReservasService {
       inicio: r.inicio,
       fin: r.fin,
       sala: r.clase?.sala ?? null,
+      indicaciones: r.servicio.indicaciones,
       venceEn: r.venceEn,
       cancelableHasta: limiteCancelacion(r.inicio, this.reglas),
     };

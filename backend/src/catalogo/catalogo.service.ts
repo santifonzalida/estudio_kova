@@ -4,8 +4,22 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import {
+  EntityManager,
+  In,
+  IsNull,
+  MoreThanOrEqual,
+  Or,
+  QueryFailedError,
+  Repository,
+} from 'typeorm';
+import { Clase, EstadoClase } from '../clases/entities/clase.entity';
+import { SerieClase } from '../clases/entities/serie-clase.entity';
+import { DEFAULT_TZ, fechaLocal } from '../common/fecha';
+import { Profesional } from '../profesionales/entities/profesional.entity';
+import { EstadoReserva, Reserva } from '../reservas/entities/reserva.entity';
 import {
   CreateCategoriaDto,
   CreateServicioDto,
@@ -27,6 +41,7 @@ export interface ServicioPublico {
   descripcion: string;
   descripcionLarga: string;
   incluye: string | null;
+  indicaciones: string | null;
   profesionales: { id: number; nombre: string }[];
 }
 
@@ -36,16 +51,35 @@ export interface CategoriaPublica {
   servicios: ServicioPublico[];
 }
 
+/** Lo que sigue en pie si se desactiva un servicio, para avisar antes. */
+export interface ImpactoDesactivar {
+  /** Clases activas que todavía no empezaron: se mantienen. */
+  clasesFuturas: number;
+  /** Reservas confirmadas o pendientes en esas clases: se mantienen. */
+  reservasActivas: number;
+  /** Fecha local de la última de esas clases. */
+  ultimaClase: string | null;
+  /** Series semanales que dejan de generar clases nuevas. */
+  seriesActivas: number;
+}
+
+const SERVICIO_REPETIDO =
+  'Ya existe un servicio con ese nombre en la categoría';
 const PG_UNIQUE_VIOLATION = '23505';
 
 @Injectable()
 export class CatalogoService {
+  private readonly tz: string;
+
   constructor(
     @InjectRepository(Categoria)
     private readonly categorias: Repository<Categoria>,
     @InjectRepository(Servicio)
     private readonly servicios: Repository<Servicio>,
-  ) {}
+    config: ConfigService,
+  ) {
+    this.tz = config.get<string>('STUDIO_TIMEZONE', DEFAULT_TZ);
+  }
 
   // ---------- Público ----------
 
@@ -97,8 +131,10 @@ export class CatalogoService {
   }
 
   async crearCategoria(dto: CreateCategoriaDto): Promise<Categoria> {
+    const orden =
+      dto.orden ?? ((await this.categorias.maximum('orden')) ?? -1) + 1;
     return this.guardarUnico(
-      () => this.categorias.save(this.categorias.create(dto)),
+      () => this.categorias.save(this.categorias.create({ ...dto, orden })),
       'Ya existe una categoría con ese nombre',
     );
   }
@@ -135,9 +171,22 @@ export class CatalogoService {
   }
 
   async crearServicio(dto: CreateServicioDto): Promise<Servicio> {
+    const { profesionalIds, ...datos } = dto;
     await this.validarCategoria(dto.categoriaId);
-    const saved = await this.servicios.save(this.servicios.create(dto));
-    return this.buscarServicio(saved.id);
+    const orden = dto.orden ?? (await this.siguienteOrden(dto.categoriaId));
+
+    const id = await this.guardarUnico(
+      () =>
+        this.servicios.manager.transaction(async (m) => {
+          const nuevo = await m.save(m.create(Servicio, { ...datos, orden }));
+          if (profesionalIds?.length) {
+            await this.asignarProfesionales(m, nuevo.id, profesionalIds, []);
+          }
+          return nuevo.id;
+        }),
+      SERVICIO_REPETIDO,
+    );
+    return this.buscarServicio(id);
   }
 
   async actualizarServicio(
@@ -154,9 +203,106 @@ export class CatalogoService {
         'No se puede cambiar el tipo de un servicio',
       );
     }
-    // Se asignan las columnas por separado para no pisar relaciones cargadas.
-    await this.servicios.update(id, dto);
+    const { profesionalIds, ...datos } = dto;
+    if (
+      datos.orden === undefined &&
+      datos.categoriaId !== undefined &&
+      datos.categoriaId !== servicio.categoriaId
+    ) {
+      // Al cambiar de categoría va al final de la nueva.
+      datos.orden = await this.siguienteOrden(datos.categoriaId);
+    }
+
+    await this.guardarUnico(
+      () =>
+        this.servicios.manager.transaction(async (m) => {
+          // Se actualizan solo las columnas, sin pisar las relaciones cargadas.
+          if (Object.values(datos).some((v) => v !== undefined)) {
+            await m.update(Servicio, id, datos);
+          }
+          if (profesionalIds) {
+            await this.asignarProfesionales(
+              m,
+              id,
+              profesionalIds,
+              servicio.profesionales.map((p) => p.id),
+            );
+          }
+        }),
+      SERVICIO_REPETIDO,
+    );
     return this.buscarServicio(id);
+  }
+
+  /**
+   * Desactivar un servicio no cancela nada: las clases creadas y sus reservas
+   * siguen, y solo se dejan de generar nuevas. El panel usa estos números para
+   * avisar antes de hacerlo.
+   */
+  async impactoDesactivar(id: number): Promise<ImpactoDesactivar> {
+    if (!(await this.servicios.existsBy({ id }))) {
+      throw new NotFoundException('Servicio no encontrado');
+    }
+    const m = this.servicios.manager;
+    const ahora = new Date();
+
+    const [clases, reservasActivas, seriesActivas] = await Promise.all([
+      m
+        .createQueryBuilder(Clase, 'c')
+        .select('COUNT(*)', 'total')
+        .addSelect('MAX(c.inicio)', 'ultima')
+        .where('c.servicio_id = :id', { id })
+        .andWhere('c.estado = :estado', { estado: EstadoClase.ACTIVA })
+        .andWhere('c.inicio > :ahora', { ahora })
+        .getRawOne<{ total: string; ultima: Date | null }>(),
+      m
+        .createQueryBuilder(Reserva, 'r')
+        .where('r.servicio_id = :id AND r.inicio > :ahora', { id, ahora })
+        .andWhere(
+          '(r.estado = :confirmada OR (r.estado = :pendiente AND r.vence_en > :ahora))',
+          {
+            confirmada: EstadoReserva.CONFIRMADA,
+            pendiente: EstadoReserva.PENDIENTE,
+          },
+        )
+        .getCount(),
+      m.countBy(SerieClase, {
+        servicioId: id,
+        activa: true,
+        hasta: Or(IsNull(), MoreThanOrEqual(fechaLocal(ahora, this.tz))),
+      }),
+    ]);
+
+    return {
+      clasesFuturas: Number(clases?.total ?? 0),
+      reservasActivas,
+      ultimaClase: clases?.ultima ? fechaLocal(clases.ultima, this.tz) : null,
+      seriesActivas,
+    };
+  }
+
+  private async siguienteOrden(categoriaId: number): Promise<number> {
+    return ((await this.servicios.maximum('orden', { categoriaId })) ?? -1) + 1;
+  }
+
+  /** Deja exactamente `ids` como profesionales del servicio. */
+  private async asignarProfesionales(
+    m: EntityManager,
+    servicioId: number,
+    ids: number[],
+    actuales: number[],
+  ): Promise<void> {
+    if ((await m.countBy(Profesional, { id: In(ids) })) !== ids.length) {
+      throw new BadRequestException('Algún profesional no existe');
+    }
+    await m
+      .createQueryBuilder()
+      .relation(Servicio, 'profesionales')
+      .of(servicioId)
+      .addAndRemove(
+        ids.filter((id) => !actuales.includes(id)),
+        actuales.filter((id) => !ids.includes(id)),
+      );
   }
 
   private async validarCategoria(id: number): Promise<void> {
@@ -178,6 +324,7 @@ export class CatalogoService {
       descripcion: s.descripcion,
       descripcionLarga: s.descripcionLarga,
       incluye: s.incluye,
+      indicaciones: s.indicaciones,
       profesionales: (s.profesionales ?? []).map((p) => ({
         id: p.id,
         nombre: p.nombre,

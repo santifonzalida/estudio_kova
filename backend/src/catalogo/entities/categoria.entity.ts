@@ -1,7 +1,15 @@
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  Index,
+  OneToMany,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { Servicio } from './servicio.entity';
 
+/** Índice único sobre lower(nombre); ver el comentario en Servicio. */
 @Entity('categorias')
+@Index('UQ_categorias_nombre_lower', { synchronize: false })
 export class Categoria {
   @PrimaryGeneratedColumn()
   id: number;

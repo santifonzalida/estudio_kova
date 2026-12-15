@@ -45,7 +45,6 @@ import { Clase, EstadoClase } from './entities/clase.entity';
 import { SerieClase } from './entities/serie-clase.entity';
 import { fechasDeSerie, Intervalo, seSuperponen } from './serie.util';
 
-export const DURACION_DEFAULT = 50;
 export const CUPO_DEFAULT = 6;
 const MAX_DIAS_ADMIN = 62;
 const MAX_DIAS_PUBLICO = 31;
@@ -226,7 +225,7 @@ export class ClasesService implements OnApplicationBootstrap {
     const servicio = await this.validarServicio(dto.servicioId);
     await this.validarProfesional(dto.profesionalId, servicio.id);
 
-    const duracionMin = dto.duracionMin ?? DURACION_DEFAULT;
+    const duracionMin = dto.duracionMin ?? servicio.duracionMin;
     const cupo = dto.cupo ?? CUPO_DEFAULT;
     const sala = dto.sala ?? null;
     const primerInicio = localToUtc(dto.fecha, dto.hora, this.tz);
@@ -394,6 +393,9 @@ export class ClasesService implements OnApplicationBootstrap {
     const series = await this.series.find({
       where: {
         activa: true,
+        // Un servicio inactivo conserva sus clases pero no suma nuevas. Si se
+        // reactiva, la serie retoma desde hoy.
+        servicio: { activo: true },
         hasta: Or(IsNull(), MoreThanOrEqual(hoy)),
         generadaHasta: Or(IsNull(), LessThan(limite)),
       },

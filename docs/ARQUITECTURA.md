@@ -39,6 +39,7 @@ erDiagram
 ```
 
 - **`servicios.tipo`:** `CLASE` (Pilates: horario fijo y cupo para varias personas) o `TURNO` (estética: una persona con una profesional). Hoy solo `CLASE` se puede reservar desde la web.
+- **`servicios`:** el nombre no se repite dentro de una categoría, sin distinguir mayúsculas. No se borran: se desactivan, y sus clases y reservas se mantienen ([0012](decisiones/0012-desactivar-servicios-sin-cancelar.md)).
 - **`series_clase`:** una clase que se repite todas las semanas, con su día, hora y vigencia. No se reserva directamente: genera filas en `clases`, que es lo que se reserva.
 - **`clientes`:** personas que reservan; se identifican por su correo y no tienen contraseña. En el panel figuran como "Alumnos", con un estado que **se calcula** y no se guarda:
   - **Inactivo:** se lo dio de baja;
@@ -78,7 +79,7 @@ Los tres guards son globales: una ruta nueva nace protegida, y abrirla requiere 
 ### Clases y series semanales
 
 - **Repetir todas las semanas:** crea una `serie_clase` y genera sus clases para las próximas `CLASES_HORIZONTE_SEMANAS` semanas (8 por defecto).
-- **Generación continua:** un cron diario (03:00) y el arranque de la app extienden las series hacia adelante. Un índice único `(serie_id, inicio)` evita duplicados si el proceso corre dos veces.
+- **Generación continua:** un cron diario (03:00) y el arranque de la app extienden las series hacia adelante. Un índice único `(serie_id, inicio)` evita duplicados si el proceso corre dos veces. Las series de un servicio inactivo no generan clases.
 - **Superposiciones:** antes de crear o mover clases se verifica que la profesional no tenga otra a la misma hora. Si una clase de la serie choca, no se crea ninguna.
 - **Editar una clase con reservas:** se puede cambiar el cupo (nunca por debajo de los lugares ocupados), la sala o la profesional, pero no el día ni el horario. Para eso hay que cancelarla y crear otra, y el sistema avisa a quienes reservaron.
 
@@ -156,7 +157,7 @@ sequenceDiagram
 | Nivel | Dónde | Qué cubren |
 | --- | --- | --- |
 | Unitarios (back) | `backend/src/**/*.spec.ts` | Reglas puras (vencimiento, series, fechas), auth, guards. |
-| Integración (back) | `backend/test/*.int-spec.ts` | Contra Postgres real: concurrencia del cupo, índices, flujo de reservas, alumnos, dashboard e invalidación de tokens por HTTP. |
+| Integración (back) | `backend/test/*.int-spec.ts` | Contra Postgres real: concurrencia del cupo, índices, flujo de reservas, alumnos, dashboard, catálogo e invalidación de tokens por HTTP. |
 | Componentes (front) | `frontend/src/**/*.spec.ts` | Cada pantalla con la API simulada: flujos completos de reserva, panel, errores. |
 
 El CI corre los tres niveles en cada push.

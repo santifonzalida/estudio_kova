@@ -70,6 +70,13 @@ export class CatalogoAdminController {
     return this.catalogo.buscarServicio(id);
   }
 
+  /** Para avisar antes de desactivarlo. */
+  @RequirePermissions(PERMISSIONS.SERVICIOS_READ)
+  @Get('servicios/:id/impacto')
+  impactoDesactivar(@Param('id', ParseIntPipe) id: number) {
+    return this.catalogo.impactoDesactivar(id);
+  }
+
   @RequirePermissions(PERMISSIONS.SERVICIOS_WRITE)
   @Post('servicios')
   crearServicio(@Body() dto: CreateServicioDto) {

@@ -1,4 +1,4 @@
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as cookieParser from 'cookie-parser';
 import { DataSource } from 'typeorm';
@@ -60,6 +60,13 @@ export async function crearAppDePrueba(): Promise<{
   // Igual que main.ts, para las pruebas que hacen requests HTTP.
   app.use(cookieParser());
   app.setGlobalPrefix('api');
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
   await app.init();
   return { app, ds: app.get(DataSource), notificador };
 }
