@@ -13,7 +13,7 @@ Cómo levantarlo: [README de la raíz](../README.md#puesta-en-marcha) · Cómo e
 | `/reserva/cancelar?token=…` | Cancelar una reserva desde el correo. | Pública |
 | `/admin/login` | Login del panel. | Solo sin sesión |
 | `/admin` | Dashboard. | Con sesión |
-| `/admin/calendario`, `/alumnos`, `/profesionales`, `/usuarios`, `/configuracion` | Pantallas del panel. | Con sesión y el permiso de cada una |
+| `/admin/calendario`, `/alumnos`, `/servicios`, `/profesionales`, `/usuarios`, `/configuracion` | Pantallas del panel. | Con sesión y el permiso de cada una |
 
 ## Estructura de `src/app/`
 

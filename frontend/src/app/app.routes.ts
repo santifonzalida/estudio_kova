@@ -55,6 +55,13 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/alumnos/alumnos').then((m) => m.Alumnos),
       },
       {
+        path: 'servicios',
+        canActivate: [permissionsGuard('servicios.read')],
+        title: `Servicios · ${ESTUDIO.nombre}`,
+        loadComponent: () =>
+          import('./features/admin/servicios/servicios').then((m) => m.Servicios),
+      },
+      {
         path: 'profesionales',
         canActivate: [permissionsGuard('profesionales.read')],
         title: `Profesionales · ${ESTUDIO.nombre}`,

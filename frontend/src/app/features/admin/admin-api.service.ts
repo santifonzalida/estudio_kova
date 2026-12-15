@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   CambiosClase,
+  CategoriaAdmin,
   ClaseDetalle,
   ClaseResumen,
   ClienteAdmin,
@@ -10,12 +11,14 @@ import {
   DatosAlumno,
   FichaCliente,
   FiltroAlumnos,
+  ImpactoDesactivar,
   ListadoClientes,
   NuevaClase,
   ProfesionalAdmin,
   ProfesionalForm,
   ReservaAdmin,
   ServicioAdmin,
+  ServicioForm,
 } from './admin.models';
 
 const API = '/api/admin';
@@ -75,6 +78,37 @@ export class AdminApi {
 
   servicios(): Observable<ServicioAdmin[]> {
     return this.http.get<ServicioAdmin[]>(`${API}/servicios`);
+  }
+
+  crearServicio(datos: ServicioForm): Observable<ServicioAdmin> {
+    return this.http.post<ServicioAdmin>(`${API}/servicios`, datos);
+  }
+
+  editarServicio(id: number, datos: Partial<ServicioForm>): Observable<ServicioAdmin> {
+    return this.http.patch<ServicioAdmin>(`${API}/servicios/${id}`, datos);
+  }
+
+  impactoDesactivar(id: number): Observable<ImpactoDesactivar> {
+    return this.http.get<ImpactoDesactivar>(`${API}/servicios/${id}/impacto`);
+  }
+
+  categorias(): Observable<CategoriaAdmin[]> {
+    return this.http.get<CategoriaAdmin[]>(`${API}/categorias`);
+  }
+
+  crearCategoria(nombre: string): Observable<CategoriaAdmin> {
+    return this.http.post<CategoriaAdmin>(`${API}/categorias`, { nombre });
+  }
+
+  editarCategoria(
+    id: number,
+    datos: Partial<Pick<CategoriaAdmin, 'nombre' | 'activa'>>,
+  ): Observable<CategoriaAdmin> {
+    return this.http.patch<CategoriaAdmin>(`${API}/categorias/${id}`, datos);
+  }
+
+  ordenarCategorias(ids: number[]): Observable<CategoriaAdmin[]> {
+    return this.http.put<CategoriaAdmin[]>(`${API}/categorias/orden`, { ids });
   }
 
   profesionales(): Observable<ProfesionalAdmin[]> {

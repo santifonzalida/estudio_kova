@@ -28,7 +28,7 @@ describe('Servicios y categorías (integración HTTP)', () => {
   let categoriaId: number;
 
   const api = (
-    metodo: 'get' | 'post' | 'patch',
+    metodo: 'get' | 'post' | 'patch' | 'put',
     ruta: string,
     body?: Record<string, unknown>,
   ) =>
@@ -161,6 +161,20 @@ describe('Servicios y categorías (integración HTTP)', () => {
       }).expect(200);
       expect(movido.body.orden).toBe(2);
     });
+  });
+
+  it('ordena las categorías solo con la lista completa', async () => {
+    const [b, c] = [
+      (await api('post', 'admin/categorias', { nombre: 'B' })).body.id,
+      (await api('post', 'admin/categorias', { nombre: 'C' })).body.id,
+    ];
+    const res = await api('put', 'admin/categorias/orden', {
+      ids: [c, categoriaId, b],
+    }).expect(200);
+    expect(res.body.map((x: Categoria) => x.id)).toEqual([c, categoriaId, b]);
+
+    await api('put', 'admin/categorias/orden', { ids: [b, c] }).expect(409);
+    await api('put', 'admin/categorias/orden', { ids: [b, b, c] }).expect(400);
   });
 
   describe('edición', () => {

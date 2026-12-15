@@ -152,6 +152,25 @@ export class CatalogoService {
     );
   }
 
+  /** Recibe la lista completa, para no dejar posiciones repetidas. */
+  async ordenarCategorias(ids: number[]): Promise<Categoria[]> {
+    await this.categorias.manager.transaction(async (m) => {
+      const existentes = await m.find(Categoria, { select: { id: true } });
+      if (
+        existentes.length !== ids.length ||
+        existentes.some((c) => !ids.includes(c.id))
+      ) {
+        throw new ConflictException(
+          'Las categorías cambiaron. Recargá la página y volvé a ordenar.',
+        );
+      }
+      for (const [orden, id] of ids.entries()) {
+        await m.update(Categoria, id, { orden });
+      }
+    });
+    return this.listarCategorias();
+  }
+
   // ---------- Admin: servicios ----------
 
   listarServicios(): Promise<Servicio[]> {

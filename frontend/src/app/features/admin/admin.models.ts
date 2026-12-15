@@ -75,7 +75,45 @@ export interface ServicioAdmin {
   tipo: TipoServicio;
   activo: boolean;
   duracionMin: number;
+  precioEfectivo: number | null;
+  precioTransferencia: number | null;
+  descripcion: string;
+  descripcionLarga: string;
+  incluye: string | null;
+  indicaciones: string | null;
   categoria: { id: number; nombre: string };
+  profesionales: { id: number; nombre: string }[];
+}
+
+export interface ServicioForm {
+  categoriaId: number;
+  nombre: string;
+  /** Solo al crear: después no se puede cambiar. */
+  tipo?: TipoServicio;
+  duracionMin: number;
+  precioEfectivo: number | null;
+  precioTransferencia: number | null;
+  descripcion: string;
+  descripcionLarga: string;
+  incluye: string | null;
+  indicaciones: string | null;
+  profesionalIds: number[];
+  activo?: boolean;
+}
+
+/** Lo que sigue en pie si se desactiva un servicio. */
+export interface ImpactoDesactivar {
+  clasesFuturas: number;
+  reservasActivas: number;
+  ultimaClase: string | null;
+  seriesActivas: number;
+}
+
+export interface CategoriaAdmin {
+  id: number;
+  nombre: string;
+  orden: number;
+  activa: boolean;
 }
 
 export interface ProfesionalAdmin {

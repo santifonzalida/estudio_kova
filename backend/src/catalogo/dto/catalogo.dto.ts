@@ -40,6 +40,14 @@ export class UpdateCategoriaDto extends PartialType(CreateCategoriaDto, {
   skipNullProperties: false,
 }) {}
 
+export class OrdenarCategoriasDto {
+  /** Todas las categorías, en el orden nuevo. */
+  @IsArray()
+  @ArrayUnique()
+  @IsInt({ each: true })
+  ids: number[];
+}
+
 export class CreateServicioDto {
   @IsInt()
   categoriaId: number;

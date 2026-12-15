@@ -6,6 +6,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
 } from '@nestjs/common';
 import { Public, RequirePermissions } from '../auth/decorators/auth.decorators';
 import { PERMISSIONS } from '../roles/roles.constants';
@@ -13,6 +14,7 @@ import { CatalogoService } from './catalogo.service';
 import {
   CreateCategoriaDto,
   CreateServicioDto,
+  OrdenarCategoriasDto,
   UpdateCategoriaDto,
   UpdateServicioDto,
 } from './dto/catalogo.dto';
@@ -47,6 +49,12 @@ export class CatalogoAdminController {
   @Post('categorias')
   crearCategoria(@Body() dto: CreateCategoriaDto) {
     return this.catalogo.crearCategoria(dto);
+  }
+
+  @RequirePermissions(PERMISSIONS.SERVICIOS_WRITE)
+  @Put('categorias/orden')
+  ordenarCategorias(@Body() dto: OrdenarCategoriasDto) {
+    return this.catalogo.ordenarCategorias(dto.ids);
   }
 
   @RequirePermissions(PERMISSIONS.SERVICIOS_WRITE)

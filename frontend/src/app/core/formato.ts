@@ -97,6 +97,15 @@ export function diasHabiles(desde: string, cantidad: number): string[] {
   return dias;
 }
 
+/** Texto sin mayúsculas ni tildes, para buscar "depilacion" y encontrar "Depilación". */
+export function normalizar(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+}
+
 /** Iniciales para avatares: "Lucía Ferreyra" → "LF". */
 export function iniciales(nombre: string): string {
   return nombre

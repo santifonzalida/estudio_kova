@@ -8,15 +8,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { formatoDuracion, formatoPrecio } from '../../core/formato';
+import { formatoDuracion, formatoPrecio, normalizar } from '../../core/formato';
 import { Categoria, Servicio } from '../reserva/reserva.models';
 
 type Pestania = 'todos' | number;
-
-/** Texto sin mayúsculas ni tildes, para buscar "depilacion" y encontrar "Depilación". */
-function normalizar(s: string): string {
-  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-}
 
 /** Paso 1: catálogo con buscador, categorías, acordeón y detalle del servicio. */
 @Component({

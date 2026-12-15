@@ -32,6 +32,12 @@ const MENU: ItemMenu[] = [
     permiso: 'clientes.read',
   },
   {
+    ruta: '/admin/servicios',
+    label: 'Servicios',
+    icono: 'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',
+    permiso: 'servicios.read',
+  },
+  {
     ruta: '/admin/profesionales',
     label: 'Profesionales',
     icono: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM5 21a7 7 0 0 1 14 0',
