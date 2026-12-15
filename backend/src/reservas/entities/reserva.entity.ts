@@ -33,11 +33,11 @@ export enum OrigenAccion {
 
 /**
  * Reserva individual. Para un servicio CLASE apunta a una clase; para un
- * TURNO (estética, todavía sin diseñar) usa servicio + profesional + inicio/fin
- * sin clase. inicio/fin se copian de la clase para consultar ambos igual.
+ * TURNO (estética) usa servicio + profesional + inicio/fin sin clase. inicio/fin se copian de la clase para consultar ambos igual.
  */
 @Entity('reservas')
 @Index(['estado', 'venceEn'])
+@Index(['profesionalId', 'inicio'])
 @Index(['claseId', 'clienteId'], {
   unique: true,
   where: `"clase_id" IS NOT NULL AND "estado" IN ('PENDIENTE', 'CONFIRMADA')`,
@@ -79,6 +79,13 @@ export class Reserva {
 
   @Column({ type: 'timestamptz' })
   fin: Date;
+
+  /**
+   * Solo turnos: minutos después de `fin` en que la profesional sigue ocupada.
+   * Es una copia del servicio: cambiarlo no mueve lo ya reservado.
+   */
+  @Column({ name: 'margen_min', type: 'int', default: 0 })
+  margenMin: number;
 
   @Column({
     type: 'enum',

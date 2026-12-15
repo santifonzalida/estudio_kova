@@ -11,7 +11,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
-import { FECHA_REGEX } from '../../common/fecha';
+import { FECHA_REGEX, HORA_REGEX } from '../../common/fecha';
 import { EstadoReserva } from '../entities/reserva.entity';
 
 /** Datos del formulario "Mis datos" (también los usa el admin al agregar un alumno). */
@@ -44,6 +44,26 @@ export class CrearReservaDto extends DatosClienteDto {
   claseId: number;
 
   /** Casilla "Es mi primera clase en el estudio". */
+  @IsOptional()
+  @IsBoolean()
+  primeraVez?: boolean;
+}
+
+export class CrearTurnoDto extends DatosClienteDto {
+  @IsInt()
+  servicioId: number;
+
+  /** Sin valor = "Sin preferencia": atiende quien tenga menos turnos ese día. */
+  @IsOptional()
+  @IsInt()
+  profesionalId?: number | null;
+
+  @Matches(FECHA_REGEX, { message: 'fecha debe tener formato YYYY-MM-DD' })
+  fecha: string;
+
+  @Matches(HORA_REGEX, { message: 'hora debe tener formato HH:mm' })
+  hora: string;
+
   @IsOptional()
   @IsBoolean()
   primeraVez?: boolean;

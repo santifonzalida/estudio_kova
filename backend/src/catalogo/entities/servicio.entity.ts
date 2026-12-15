@@ -86,6 +86,14 @@ export class Servicio {
   @Column({ type: 'text', nullable: true })
   indicaciones: string | null;
 
+  /** Solo TURNO: minutos libres después de cada turno (limpiar, preparar). */
+  @Column({ name: 'margen_min', type: 'int', default: 0 })
+  margenMin: number;
+
+  /** Solo TURNO: con cuántas horas de anticipación, como mínimo, se reserva. */
+  @Column({ name: 'anticipacion_min_horas', type: 'int', default: 2 })
+  anticipacionMinHoras: number;
+
   @Column({ default: true })
   activo: boolean;
 

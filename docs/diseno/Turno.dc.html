@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Elegí profesional, día y hora</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #17201B; background: #F7F7F4; padding-bottom: 64px">
+
+  <ol aria-label="Pasos de la reserva" style="list-style: none; max-width: 1200px; box-sizing: border-box; margin: 0 auto; padding: 20px 24px; display: flex; align-items: center; gap: 8px">
+    <sc-for list="{{ pasos }}" as="p" hint-placeholder-count="3">
+      <li style="{{ p.filaStyle }}">
+        <span style="{{ p.textoStyle }}"><span style="{{ p.circuloStyle }}">{{ p.marca }}</span>{{ p.label }}</span>
+        <sc-if value="{{ p.linea }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="{{ p.lineaStyle }}"></span></sc-if>
+      </li>
+    </sc-for>
+  </ol>
+
+  <main style="max-width: 1200px; box-sizing: border-box; margin: 0 auto; padding: 12px 24px 0; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+
+    <sc-if value="{{ enHorario }}" hint-placeholder-val="{{ true }}">
+    <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <button type="button" style="align-self: flex-start; min-height: 44px; padding: 0; border: none; background: none; font: inherit; font-size: 15px; font-weight: 500; color: #2F5D4C; cursor: pointer">← Cambiar servicio</button>
+        <h1 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 30px; line-height: 1.2">Elegí profesional, día y hora</h1>
+        <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #56605A">Te mostramos solo los horarios libres.</p>
+      </div>
+
+      <section aria-labelledby="t-prof" style="display: flex; flex-direction: column; gap: 12px">
+        <h2 id="t-prof" style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 20px">Profesional</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px">
+          <sc-for list="{{ profesionales }}" as="p" hint-placeholder-count="3">
+            <button type="button" onClick="{{ p.elegir }}" aria-pressed="{{ p.elegido }}" style="{{ p.style }}">
+              <span aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 50%; background: #E3ECE7; color: #2F5D4C; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{ p.iniciales }}</span>
+              <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left">
+                <span style="font-size: 15px; font-weight: 600">{{ p.nombre }}</span>
+                <span style="font-size: 13px; color: #56605A">{{ p.detalle }}</span>
+              </span>
+            </button>
+          </sc-for>
+        </div>
+      </section>
+
+      <section aria-labelledby="t-dia" style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+          <h2 id="t-dia" style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 20px">{{ diaLargo }}</h2>
+          <div style="display: flex; gap: 8px">
+            <button type="button" aria-label="Días anteriores" onClick="{{ anterior }}" disabled="{{ esPrimera }}" style="{{ anteriorStyle }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></button>
+            <button type="button" aria-label="Días siguientes" onClick="{{ siguiente }}" disabled="{{ esUltima }}" style="{{ siguienteStyle }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
+          </div>
+        </div>
+        <div style="display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px">
+          <sc-for list="{{ dias }}" as="d" hint-placeholder-count="6">
+            <button type="button" onClick="{{ d.elegir }}" aria-pressed="{{ d.elegido }}" aria-label="{{ d.aria }}" style="{{ d.style }}">
+              <span style="font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase">{{ d.dow }}</span>
+              <span style="font-family: Outfit, sans-serif; font-size: 24px; font-weight: 600; line-height: 1.2">{{ d.num }}</span>
+              <span style="font-size: 12px; white-space: nowrap">{{ d.nota }}</span>
+            </button>
+          </sc-for>
+        </div>
+      </section>
+
+      <sc-if value="{{ hayHorarios }}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 20px">
+          <sc-for list="{{ franjas }}" as="f" hint-placeholder-count="2">
+            <section aria-label="{{ f.nombre }}" style="display: flex; flex-direction: column; gap: 10px">
+              <h3 style="margin: 0; font-size: 14px; font-weight: 600; color: #56605A">{{ f.nombre }}</h3>
+              <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px">
+                <sc-for list="{{ f.horas }}" as="h" hint-placeholder-count="5">
+                  <button type="button" onClick="{{ h.elegir }}" aria-pressed="{{ h.elegido }}" style="{{ h.style }}">{{ h.hora }}</button>
+                </sc-for>
+              </div>
+            </section>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ sinHorarios }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 24px; border: 1px dashed #CDD3CE; border-radius: 14px; background: #FFFFFF">
+          <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #3D4842">{{ mensajeVacio }}</p>
+          <sc-if value="{{ hayProximo }}" hint-placeholder-val="{{ true }}">
+            <button type="button" onClick="{{ irProximo }}" style="min-height: 48px; padding: 10px 18px; border: 1px solid #2F5D4C; border-radius: 12px; background: #FFFFFF; color: #2F5D4C; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer">{{ textoProximo }}</button>
+          </sc-if>
+        </div>
+      </sc-if>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ enDatos }}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <button type="button" onClick="{{ volver }}" style="align-self: flex-start; min-height: 44px; padding: 0; border: none; background: none; font: inherit; font-size: 15px; font-weight: 500; color: #2F5D4C; cursor: pointer">← Cambiar horario</button>
+        <h1 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 30px; line-height: 1.2">Tus datos</h1>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+        <sc-for list="{{ campos }}" as="c" hint-placeholder-count="4">
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 500">{{ c.label }}
+            <input type="{{ c.tipo }}" autocomplete="{{ c.auto }}" style="width: 100%; box-sizing: border-box; height: 48px; padding: 0 14px; border: 1px solid #CDD3CE; border-radius: 10px; background: #FFFFFF; color: #17201B; font: inherit; font-size: 15px">
+          </label>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ enviado }}" hint-placeholder-val="{{ false }}">
+    <div role="status" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 14px">
+      <span style="padding: 6px 12px; border-radius: 999px; background: #FBEFD9; color: #7A4B00; font-size: 13px; font-weight: 600">Turno pendiente</span>
+      <h1 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 30px; line-height: 1.2">Revisá tu correo</h1>
+      <p style="margin: 0; max-width: 560px; font-size: 16px; line-height: 1.55; color: #3D4842">Te enviamos un enlace para confirmar tu turno. Si no lo confirmás a tiempo, el horario se libera.</p>
+      <button type="button" onClick="{{ reiniciar }}" style="min-height: 48px; padding: 10px 18px; border: 1px solid #CDD3CE; border-radius: 12px; background: #FFFFFF; color: #17201B; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer">Reservar otro turno</button>
+    </div>
+    </sc-if>
+
+    <aside aria-label="Resumen de la reserva" style="flex: 1 1 300px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; padding: 24px; border: 1px solid #DDE1DC; border-radius: 18px; background: #FFFFFF">
+      <h2 style="margin: 0; font-family: Outfit, sans-serif; font-weight: 600; font-size: 20px">Tu reserva</h2>
+      <div style="display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 12px; background: #E3ECE7">
+        <span style="font-size: 13px; font-weight: 600; color: #2F5D4C">Spa &amp; masajes</span>
+        <span style="font-size: 17px; font-weight: 600">Masaje relajante</span>
+        <span style="font-size: 14px; color: #3D4842">1 h · [PRECIO]</span>
+      </div>
+      <dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; font-size: 15px; line-height: 1.4">
+        <dt style="color: #56605A">Día</dt><dd style="margin: 0; font-weight: 500">{{ resumen.dia }}</dd>
+        <dt style="color: #56605A">Horario</dt><dd style="margin: 0; font-weight: 500">{{ resumen.horario }}</dd>
+        <dt style="color: #56605A">Profesional</dt><dd style="margin: 0; font-weight: 500">{{ resumen.profesional }}</dd>
+      </dl>
+      <sc-if value="{{ conBoton }}" hint-placeholder-val="{{ true }}">
+        <button type="button" onClick="{{ continuar }}" disabled="{{ sinHora }}" style="{{ ctaStyle }}">{{ ctaTexto }}</button>
+      </sc-if>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"situacion":{"editor":"enum","default":"elegido","options":["inicio","elegido","sin lugar"]},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const s = props.situacion ?? 'elegido';
+    this.state = {
+      prof: s === 'sin lugar' ? 'paula' : 'todas',
+      dia: s === 'sin lugar' ? 2 : 0,
+      hora: s === 'elegido' ? '10:30' : null,
+      paso: 2
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const GENTE = [
+      { id: 'paula', nombre: 'Paula Herrera', iniciales: 'PH' },
+      { id: 'camila', nombre: 'Camila Ríos', iniciales: 'CR' }
+    ];
+    const DIAS = [
+      ['Mar', 1, 'Martes 1 de diciembre'], ['Mié', 2, 'Miércoles 2 de diciembre'], ['Jue', 3, 'Jueves 3 de diciembre'],
+      ['Vie', 4, 'Viernes 4 de diciembre'], ['Sáb', 5, 'Sábado 5 de diciembre'], ['Lun', 7, 'Lunes 7 de diciembre'],
+      ['Mar', 8, 'Martes 8 de diciembre'], ['Mié', 9, 'Miércoles 9 de diciembre'], ['Jue', 10, 'Jueves 10 de diciembre'],
+      ['Vie', 11, 'Viernes 11 de diciembre'], ['Sáb', 12, 'Sábado 12 de diciembre'], ['Lun', 14, 'Lunes 14 de diciembre']
+    ];
+    const M = ['09:00', '09:30', '10:00'], T = ['15:00', '15:30', '16:00', '17:30', '18:00'];
+    const LIBRES = {
+      paula: [['09:00', '10:30', '11:00', '11:30'], T, [], ['11:00', '11:30'], M, T, [], M, T, ['10:00'], M, T],
+      camila: [['11:00', '11:30', '12:00', '16:00', '16:30', '18:00'], [], ['15:00', '17:00', '17:30'], T, [], M, [], T, M, T, [], M]
+    };
+    const libres = (prof, dia) => prof === 'todas'
+      ? [...new Set([...LIBRES.paula[dia], ...LIBRES.camila[dia]])].sort()
+      : LIBRES[prof][dia];
+    const POR_TIRA = 6;
+    const tira = Math.floor(s.dia / POR_TIRA);
+    const horas = libres(s.prof, s.dia);
+    const hora = horas.includes(s.hora) ? s.hora : null;
+    const asignada = s.prof === 'todas'
+      ? GENTE.find((g) => LIBRES[g.id][s.dia].includes(hora))
+      : GENTE.find((g) => g.id === s.prof);
+    const primero = (prof, desde) => {
+      for (let i = desde; i < DIAS.length; i++) if (libres(prof, i).length) return i;
+      return -1;
+    };
+    const fin = (h) => String(Number(h.slice(0, 2)) + 1).padStart(2, '0') + h.slice(2);
+
+    const borde = (on) => on ? 'border: 2px solid #2F5D4C; background: #F1F6F3; ' : 'border: 1px solid #DDE1DC; background: #FFFFFF; ';
+    const opciones = [{ id: 'todas', nombre: 'Sin preferencia', iniciales: '✓' }, ...GENTE];
+    const profesionales = opciones.map((p) => {
+      const i = primero(p.id, 0);
+      const on = s.prof === p.id;
+      return {
+        ...p, elegido: on,
+        detalle: p.id === 'todas' ? 'Más horarios para elegir' : 'Desde el ' + DIAS[i][0].toLowerCase() + ' ' + DIAS[i][1] + ', ' + libres(p.id, i)[0],
+        style: 'display: flex; align-items: center; gap: 12px; flex: 1 1 210px; min-height: 68px; box-sizing: border-box; padding: ' + (on ? '11px 13px' : '12px 14px') + '; border-radius: 14px; color: #17201B; font: inherit; cursor: pointer; ' + borde(on),
+        elegir: () => this.setState({ prof: p.id })
+      };
+    });
+
+    const dias = DIAS.slice(tira * POR_TIRA, (tira + 1) * POR_TIRA).map((d, k) => {
+      const i = tira * POR_TIRA + k;
+      const n = libres(s.prof, i).length;
+      const on = s.dia === i;
+      const nota = n === 0 ? 'Sin lugar' : n === 1 ? '1 libre' : n + ' libres';
+      return {
+        dow: d[0], num: String(d[1]), nota, elegido: on, aria: d[2] + ', ' + nota,
+        style: 'display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1 0 80px; padding: 10px 8px; border-radius: 14px; font: inherit; cursor: pointer; ' +
+          (on ? 'border: 1px solid #2F5D4C; background: #2F5D4C; color: #FFFFFF'
+            : n ? 'border: 1px solid #DDE1DC; background: #FFFFFF; color: #17201B'
+              : 'border: 1px solid #ECEEEB; background: #ECEEEB; color: #56605A'),
+        elegir: () => this.setState({ dia: i, hora: null })
+      };
+    });
+
+    const franjas = [
+      ['Mañana', horas.filter((h) => h < '13:00')],
+      ['Tarde', horas.filter((h) => h >= '13:00')]
+    ].filter((f) => f[1].length).map(([nombre, hs]) => ({
+      nombre,
+      horas: hs.map((h) => ({
+        hora: h, elegido: h === hora,
+        style: 'min-height: 48px; border-radius: 12px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; ' +
+          (h === hora ? 'border: 1px solid #2F5D4C; background: #2F5D4C; color: #FFFFFF' : 'border: 1px solid #CDD3CE; background: #FFFFFF; color: #17201B'),
+        elegir: () => this.setState({ hora: h })
+      }))
+    }));
+
+    const prox = primero(s.prof, s.dia + 1);
+    const flecha = (off) => 'width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px solid #CDD3CE; border-radius: 50%; background: #FFFFFF; color: #17201B; ' + (off ? 'opacity: 0.4' : 'cursor: pointer');
+    const irATira = (t) => () => {
+      const i = primero(s.prof, t * POR_TIRA);
+      this.setState({ dia: i >= 0 && i < (t + 1) * POR_TIRA ? i : t * POR_TIRA, hora: null });
+    };
+    const pasos = ['Servicio', 'Horario', 'Mis datos'].map((label, i) => {
+      const n = i + 1, hecho = n < s.paso, activo = n === s.paso;
+      return {
+        label, marca: hecho ? '✓' : String(n), linea: n < 3,
+        filaStyle: 'display: flex; align-items: center; gap: 8px; ' + (n < 3 ? 'flex: 1 1 auto' : 'flex: none'),
+        textoStyle: 'display: flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; ' + (activo ? 'font-weight: 600; color: #17201B' : hecho ? 'font-weight: 500; color: #2F5D4C' : 'color: #56605A'),
+        circuloStyle: 'width: 32px; height: 32px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; ' + (hecho || activo ? 'background: #2F5D4C; color: #FFFFFF' : 'background: #ECEEEB; color: #3D4842'),
+        lineaStyle: 'flex: 1 1 0; height: 2px; background: ' + (hecho ? '#2F5D4C' : '#DDE1DC')
+      };
+    });
+    const sinHora = !hora;
+    return {
+      pasos, profesionales, dias, franjas,
+      diaLargo: DIAS[s.dia][2],
+      enHorario: s.paso === 2, enDatos: s.paso === 3, enviado: s.paso === 4, conBoton: s.paso < 4,
+      hayHorarios: horas.length > 0, sinHorarios: horas.length === 0,
+      mensajeVacio: s.prof === 'todas' ? 'No quedan horarios este día.' : asignada.nombre + ' no tiene horarios libres este día.',
+      hayProximo: prox >= 0,
+      textoProximo: prox >= 0 ? 'Ver el próximo libre: ' + DIAS[prox][0].toLowerCase() + ' ' + DIAS[prox][1] + ', ' + libres(s.prof, prox)[0] + ' hs' : '',
+      irProximo: () => this.setState({ dia: prox, hora: null }),
+      esPrimera: tira === 0, esUltima: tira === 1,
+      anterior: irATira(0), siguiente: irATira(1),
+      anteriorStyle: flecha(tira === 0), siguienteStyle: flecha(tira === 1),
+      resumen: {
+        dia: hora ? DIAS[s.dia][2] : '—',
+        horario: hora ? hora + ' a ' + fin(hora) + ' hs' : '—',
+        profesional: (hora || s.prof !== 'todas') && asignada ? asignada.nombre : '—'
+      },
+      sinHora,
+      ctaTexto: s.paso === 3 ? 'Reservar como invitado' : sinHora ? 'Elegí un horario' : 'Continuar',
+      ctaStyle: 'min-height: 52px; border: none; border-radius: 12px; font: inherit; font-size: 16px; font-weight: 600; ' + (sinHora ? 'background: #DDE1DC; color: #56605A' : 'background: #2F5D4C; color: #FFFFFF; cursor: pointer'),
+      continuar: () => this.setState({ paso: s.paso + 1 }),
+      volver: () => this.setState({ paso: 2 }),
+      reiniciar: () => this.setState({ paso: 2, hora: null }),
+      campos: [
+        { label: 'Nombre', tipo: 'text', auto: 'given-name' },
+        { label: 'Apellido', tipo: 'text', auto: 'family-name' },
+        { label: 'Correo electrónico', tipo: 'email', auto: 'email' },
+        { label: 'Teléfono', tipo: 'tel', auto: 'tel' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

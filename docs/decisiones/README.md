@@ -16,6 +16,7 @@ Cada archivo explica **una** decisión de arquitectura o de producto que no se d
 | [0010](0010-estado-del-alumno-calculado.md) | Calcular el estado del alumno en lugar de guardarlo | Aceptada |
 | [0011](0011-token-version.md) | Invalidar access tokens al instante con `tokenVersion` | Aceptada |
 | [0012](0012-desactivar-servicios-sin-cancelar.md) | Desactivar servicios sin cancelar sus clases | Aceptada |
+| [0013](0013-agenda-de-turnos.md) | Calcular los horarios de turnos y bloquear la agenda al reservar | Aceptada |
 
 ## Cómo agregar una
 

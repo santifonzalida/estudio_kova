@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AgendaModule } from '../agenda/agenda.module';
 import { ClasesModule } from '../clases/clases.module';
 import { Cliente } from '../clientes/entities/cliente.entity';
 import { Reserva } from './entities/reserva.entity';
@@ -11,7 +12,11 @@ import {
 import { ReservasService } from './reservas.service';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Reserva, Cliente]), ClasesModule],
+  imports: [
+    TypeOrmModule.forFeature([Reserva, Cliente]),
+    ClasesModule,
+    AgendaModule,
+  ],
   controllers: [ReservasPublicController, ReservasAdminController],
   providers: [
     ReservasService,

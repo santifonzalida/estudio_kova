@@ -13,6 +13,7 @@ Cómo levantarla: [README de la raíz](../README.md#puesta-en-marcha) · Cómo e
 | `catalogo/` | Categorías y servicios. | `/public/categorias`, `/admin/categorias`, `/admin/servicios` |
 | `profesionales/` | Profesionales y qué servicios realizan. | `/public/profesionales`, `/admin/profesionales` |
 | `clases/` | Clases sueltas y series semanales; cron que genera las próximas semanas. | `/public/clases`, `/admin/clases` |
+| `agenda/` | Turnos: horarios de cada profesional, bloqueos y cálculo de horarios libres. | `/public/turnos`, `/admin/profesionales/:id/horarios`, `/admin/bloqueos` |
 | `reservas/` | Reservar, confirmar y cancelar; cron que vence las pendientes. | `/public/reservas/*`, `/admin/reservas/*` |
 | `clientes/` | Personas que reservan ("Alumnos" en el panel). | `/admin/clientes` |
 | `dashboard/` | Indicadores del inicio del panel. | `/admin/dashboard` |
@@ -36,6 +37,7 @@ Todas están documentadas en [`.env.example`](.env.example). Las que conviene co
 | `STUDIO_TIMEZONE` | Zona horaria del estudio; con ella se interpretan las fechas y horas que se cargan. |
 | `APP_URL` | URL pública del frontend, para armar los enlaces de los correos. |
 | `RESERVA_VENCE_HORAS_ANTES`, `RESERVA_PLAZO_CORTO_MIN`, `CANCELACION_HORAS_ANTES` | Plazos de las reglas de reserva. |
+| `TURNOS_DIAS_ADELANTE` | Hasta cuántos días adelante se puede reservar un turno. |
 
 ## Tests
 

@@ -22,6 +22,7 @@ import {
   Or,
   Repository,
 } from 'typeorm';
+import { bloquearAgenda, turnosVigentes } from '../agenda/ocupacion';
 import { Servicio, TipoServicio } from '../catalogo/entities/servicio.entity';
 import {
   DEFAULT_TZ,
@@ -589,24 +590,28 @@ export class ClasesService implements OnApplicationBootstrap {
         )
         .join(', ');
       throw new ConflictException(
-        `El profesional ya tiene otra clase en ese horario (${detalle})`,
+        `El profesional ya tiene otra clase o un turno en ese horario (${detalle})`,
       );
     }
   }
 
-  /** Devuelve, por inicio de cada intervalo nuevo, la clase existente con la que choca. */
+  /**
+   * Devuelve, por inicio de cada intervalo nuevo, la clase o el turno con el que
+   * choca. Bloquea la agenda: mientras tanto no puede entrar un turno.
+   */
   private async superposiciones(
     m: EntityManager,
     profesionalId: number,
     intervalos: Intervalo[],
     excluirId?: number,
-  ): Promise<Map<number, Clase>> {
+  ): Promise<Map<number, Intervalo>> {
     if (!intervalos.length) return new Map();
+    await bloquearAgenda(m, [profesionalId]);
     const desde = new Date(
       Math.min(...intervalos.map((i) => i.inicio.getTime())),
     );
     const hasta = new Date(Math.max(...intervalos.map((i) => i.fin.getTime())));
-    const existentes = await m.find(Clase, {
+    const clases = await m.find(Clase, {
       where: {
         profesionalId,
         estado: EstadoClase.ACTIVA,
@@ -615,11 +620,13 @@ export class ClasesService implements OnApplicationBootstrap {
         id: excluirId ? Not(excluirId) : undefined,
       },
     });
-    const conflictos = new Map<number, Clase>();
+    const existentes = [
+      ...clases.map((c) => this.intervalo(c)),
+      ...(await turnosVigentes(m, [profesionalId], desde, hasta)),
+    ];
+    const conflictos = new Map<number, Intervalo>();
     for (const nuevo of intervalos) {
-      const choque = existentes.find((e) =>
-        seSuperponen(nuevo, this.intervalo(e)),
-      );
+      const choque = existentes.find((e) => seSuperponen(nuevo, e));
       if (choque) conflictos.set(nuevo.inicio.getTime(), choque);
     }
     return conflictos;

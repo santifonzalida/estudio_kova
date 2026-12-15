@@ -31,16 +31,19 @@ erDiagram
   servicios ||--o{ clases : ""
   profesionales ||--o{ clases : dicta
   series_clase ||--o{ clases : genera
-  clases ||--o{ reservas : ""
+  clases |o--o{ reservas : ""
+  profesionales ||--o{ horarios_profesional : atiende
+  profesionales |o--o{ bloqueos : ""
   clientes ||--o{ reservas : hace
   users }o--o{ roles : ""
   roles }o--o{ permissions : ""
   users ||--o{ refresh_tokens : ""
 ```
 
-- **`servicios.tipo`:** `CLASE` (Pilates: horario fijo y cupo para varias personas) o `TURNO` (estética: una persona con una profesional). Hoy solo `CLASE` se puede reservar desde la web.
+- **`servicios.tipo`:** `CLASE` (Pilates: horario fijo y cupo para varias personas) o `TURNO` (estética: una persona con una profesional). La API permite reservar ambos; el sitio, por ahora, solo `CLASE`.
 - **`servicios`:** el nombre no se repite dentro de una categoría, sin distinguir mayúsculas. No se borran: se desactivan, y sus clases y reservas se mantienen ([0012](decisiones/0012-desactivar-servicios-sin-cancelar.md)).
 - **`series_clase`:** una clase que se repite todas las semanas, con su día, hora y vigencia. No se reserva directamente: genera filas en `clases`, que es lo que se reserva.
+- **`horarios_profesional` y `bloqueos`:** cuándo atiende turnos cada profesional y los períodos en que no (un bloqueo sin profesional vale para todo el estudio). No condicionan las clases.
 - **`clientes`:** personas que reservan; se identifican por su correo y no tienen contraseña. En el panel figuran como "Alumnos", con un estado que **se calcula** y no se guarda:
   - **Inactivo:** se lo dio de baja;
   - **Activo:** confirmó alguna reserva;
@@ -52,7 +55,7 @@ erDiagram
 
 ### Módulos
 
-Un módulo de Nest por área del dominio (`catalogo`, `profesionales`, `clases`, `reservas`, `clientes`, `dashboard`), más `auth`, `users` y `roles`. Cada módulo tiene un servicio con la lógica y controladores separados para las rutas públicas y las de admin. La lista completa está en el [README del backend](../backend/README.md#estructura-de-src).
+Un módulo de Nest por área del dominio (`catalogo`, `profesionales`, `clases`, `agenda`, `reservas`, `clientes`, `dashboard`), más `auth`, `users` y `roles`. Cada módulo tiene un servicio con la lógica y controladores separados para las rutas públicas y las de admin. La lista completa está en el [README del backend](../backend/README.md#estructura-de-src).
 
 ### Pipeline de cada request
 
@@ -80,8 +83,12 @@ Los tres guards son globales: una ruta nueva nace protegida, y abrirla requiere 
 
 - **Repetir todas las semanas:** crea una `serie_clase` y genera sus clases para las próximas `CLASES_HORIZONTE_SEMANAS` semanas (8 por defecto).
 - **Generación continua:** un cron diario (03:00) y el arranque de la app extienden las series hacia adelante. Un índice único `(serie_id, inicio)` evita duplicados si el proceso corre dos veces. Las series de un servicio inactivo no generan clases.
-- **Superposiciones:** antes de crear o mover clases se verifica que la profesional no tenga otra a la misma hora. Si una clase de la serie choca, no se crea ninguna.
+- **Superposiciones:** antes de crear o mover clases se verifica que la profesional no tenga otra clase ni un turno a la misma hora. Si una clase de la serie choca, no se crea ninguna.
 - **Editar una clase con reservas:** se puede cambiar el cupo (nunca por debajo de los lugares ocupados), la sala o la profesional, pero no el día ni el horario. Para eso hay que cancelarla y crear otra, y el sistema avisa a quienes reservaron.
+
+### Turnos
+
+Un turno es una reserva sin clase. Los horarios libres se calculan en cada consulta ([`agenda/horarios.util.ts`](../backend/src/agenda/horarios.util.ts)) a partir de las franjas de cada profesional, menos sus bloqueos, clases y turnos vigentes. Al reservar se bloquea la agenda de la profesional y se recalcula: dos personas no pueden quedarse con el mismo horario, ni una clase pisar un turno. El detalle está en la decisión [0013](decisiones/0013-agenda-de-turnos.md).
 
 ### Reservas
 
@@ -157,7 +164,7 @@ sequenceDiagram
 | Nivel | Dónde | Qué cubren |
 | --- | --- | --- |
 | Unitarios (back) | `backend/src/**/*.spec.ts` | Reglas puras (vencimiento, series, fechas), auth, guards. |
-| Integración (back) | `backend/test/*.int-spec.ts` | Contra Postgres real: concurrencia del cupo, índices, flujo de reservas, alumnos, dashboard, catálogo e invalidación de tokens por HTTP. |
+| Integración (back) | `backend/test/*.int-spec.ts` | Contra Postgres real: concurrencia del cupo, índices, flujo de reservas, alumnos, dashboard, catálogo, turnos e invalidación de tokens por HTTP. |
 | Componentes (front) | `frontend/src/**/*.spec.ts` | Cada pantalla con la API simulada: flujos completos de reserva, panel, errores. |
 
 El CI corre los tres niveles en cada push.
@@ -165,7 +172,7 @@ El CI corre los tres niveles en cada push.
 ## Pendientes técnicos
 
 - **Correos reales:** una implementación de `Notificador`, por ejemplo con SMTP o un proveedor transaccional.
-- **Turnos de estética:** el paso 2 para servicios `TURNO`, que todavía no está diseñado.
+- **Turnos de estética:** falta el paso 2 en el sitio (diseño aprobado en [`Turno.dc.html`](diseno/Turno.dc.html)) y la gestión en el panel: horarios, bloqueos y turnos en el calendario.
 - **Series:** editar o terminar una serie completa; hoy se edita o cancela de a una clase.
 - **Configuración editable:** los datos del estudio y los plazos se cambian hoy en el código o el `.env`.
 - **Usuarios:** edición de usuarios y recuperación de contraseña. Al cambiar roles o la contraseña, llamar a `UsersService.invalidarSesiones`.

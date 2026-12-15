@@ -17,6 +17,8 @@ import {
   In,
   LessThanOrEqual,
 } from 'typeorm';
+import { AgendaService } from '../agenda/agenda.service';
+import { bloquearAgenda } from '../agenda/ocupacion';
 import { Servicio, TipoServicio } from '../catalogo/entities/servicio.entity';
 import { ClasesService } from '../clases/clases.service';
 import { Clase, EstadoClase } from '../clases/entities/clase.entity';
@@ -31,6 +33,7 @@ import {
 import { generarToken, hashToken } from '../common/token';
 import {
   CrearReservaDto,
+  CrearTurnoDto,
   DatosClienteDto,
   ListarReservasQuery,
 } from './dto/reserva.dto';
@@ -104,6 +107,11 @@ export interface ReservaAdmin {
   };
 }
 
+interface Tokens {
+  confirmacion: string;
+  cancelacion: string;
+}
+
 const ESTADOS_ACTIVOS = [EstadoReserva.PENDIENTE, EstadoReserva.CONFIRMADA];
 const RELACIONES = {
   cliente: true,
@@ -120,6 +128,7 @@ export class ReservasService {
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
     private readonly clases: ClasesService,
+    private readonly agenda: AgendaService,
     private readonly notificador: Notificador,
     config: ConfigService,
   ) {
@@ -143,18 +152,31 @@ export class ReservasService {
   // ---------- Público ----------
 
   /** Paso 3 de la landing: reserva como invitado; queda PENDIENTE. */
-  async crear(dto: CrearReservaDto): Promise<ReservaCreada> {
-    const tokens = {
-      confirmacion: generarToken(),
-      cancelacion: generarToken(),
-    };
-    const id = await this.ds.transaction((m) =>
+  crear(dto: CrearReservaDto): Promise<ReservaCreada> {
+    return this.crearPendiente((m, tokens) =>
       this.reservar(m, dto.claseId, dto, {
         origen: OrigenAccion.CLIENTE,
         primeraVez: dto.primeraVez ?? false,
         tokens,
       }),
     );
+  }
+
+  /** Lo mismo para un servicio TURNO: una persona con una profesional. */
+  crearTurno(dto: CrearTurnoDto): Promise<ReservaCreada> {
+    return this.crearPendiente((m, tokens) =>
+      this.reservarTurno(m, dto, tokens),
+    );
+  }
+
+  private async crearPendiente(
+    reservar: (m: EntityManager, tokens: Tokens) => Promise<string>,
+  ): Promise<ReservaCreada> {
+    const tokens: Tokens = {
+      confirmacion: generarToken(),
+      cancelacion: generarToken(),
+    };
+    const id = await this.ds.transaction((m) => reservar(m, tokens));
     const datos = await this.datos(id);
     await this.avisarCreada(datos, tokens);
     return {
@@ -213,7 +235,7 @@ export class ReservasService {
       }
       if (new Date() > limiteCancelacion(r.inicio, this.reglas)) {
         throw new ConflictException(
-          `Solo se puede cancelar hasta ${this.reglas.cancelacionHorasAntes} h antes de la clase. Comunicate con el estudio.`,
+          `Solo se puede cancelar hasta ${this.reglas.cancelacionHorasAntes} h antes. Comunicate con el estudio.`,
         );
       }
       await m.update(Reserva, r.id, {
@@ -279,7 +301,7 @@ export class ReservasService {
         throw new ConflictException('La reserva no está activa');
       }
       if (r.inicio <= new Date()) {
-        throw new ConflictException('La clase ya empezó');
+        throw new ConflictException('El horario de la reserva ya pasó');
       }
       await m.update(Reserva, id, {
         estado: EstadoReserva.CANCELADA,
@@ -475,6 +497,97 @@ export class ReservasService {
           : calcularVencimiento(clase.inicio, ahora, this.reglas),
         confirmadaEn: esAdmin ? ahora : null,
         confirmadaPor: esAdmin ? OrigenAccion.ADMIN : null,
+      }),
+    );
+    return reserva.id;
+  }
+
+  /**
+   * Toma un horario en la agenda de una profesional. Su agenda queda bloqueada
+   * hasta el final de la transacción, y recién ahí se calcula qué está libre:
+   * dos personas no pueden quedarse con el mismo horario.
+   */
+  private async reservarTurno(
+    m: EntityManager,
+    dto: CrearTurnoDto,
+    tokens: Tokens,
+  ): Promise<string> {
+    const servicio = await m.findOne(Servicio, {
+      where: {
+        id: dto.servicioId,
+        tipo: TipoServicio.TURNO,
+        activo: true,
+        categoria: { activa: true },
+      },
+    });
+    if (!servicio) {
+      throw new BadRequestException('El servicio no está disponible');
+    }
+    const { hoy, ultimo } = this.agenda.periodo();
+    if (!esFechaValida(dto.fecha) || dto.fecha < hoy || dto.fecha > ultimo) {
+      throw new BadRequestException('No se puede reservar para esa fecha');
+    }
+
+    const candidatas = await this.agenda.candidatas(
+      m,
+      servicio.id,
+      dto.profesionalId,
+    );
+    await bloquearAgenda(
+      m,
+      candidatas.map((p) => p.id),
+    );
+    const [dia] = await this.agenda.calcular(
+      m,
+      servicio,
+      candidatas,
+      dto.fecha,
+      dto.fecha,
+    );
+    const horario = dia.horarios.find((h) => h.hora === dto.hora);
+    if (!horario) {
+      throw new ConflictException(
+        'Ese horario ya no está disponible. Elegí otro.',
+      );
+    }
+
+    const { inicio } = horario;
+    const fin = new Date(inicio.getTime() + servicio.duracionMin * 60_000);
+    const ahora = new Date();
+    const cliente = await this.obtenerCliente(m, dto);
+    const ocupado = await m
+      .createQueryBuilder(Reserva, 'r')
+      .where('r.cliente_id = :id', { id: cliente.id })
+      .andWhere('r.inicio < :fin AND r.fin > :inicio', { inicio, fin })
+      .andWhere(
+        '(r.estado = :confirmada OR (r.estado = :pendiente AND r.vence_en > :ahora))',
+        {
+          confirmada: EstadoReserva.CONFIRMADA,
+          pendiente: EstadoReserva.PENDIENTE,
+          ahora,
+        },
+      )
+      .getExists();
+    if (ocupado) {
+      throw new ConflictException(
+        'Ya hay una reserva con ese email en ese horario',
+      );
+    }
+
+    const reserva = await m.save(
+      m.create(Reserva, {
+        claseId: null,
+        servicioId: servicio.id,
+        profesionalId: horario.profesionalIds[0],
+        clienteId: cliente.id,
+        inicio,
+        fin,
+        margenMin: servicio.margenMin,
+        estado: EstadoReserva.PENDIENTE,
+        primeraVez: dto.primeraVez ?? false,
+        tokenConfirmacionHash: hashToken(tokens.confirmacion),
+        tokenCancelacionHash: hashToken(tokens.cancelacion),
+        venceEn: calcularVencimiento(inicio, ahora, this.reglas),
       }),
     );
     return reserva.id;

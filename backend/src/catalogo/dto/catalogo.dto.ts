@@ -104,6 +104,20 @@ export class CreateServicioDto {
   @MaxLength(500)
   indicaciones?: string | null;
 
+  /** Solo TURNO: minutos libres después de cada turno. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(240)
+  margenMin?: number;
+
+  /** Solo TURNO: horas de anticipación mínima para reservar desde el sitio. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(720)
+  anticipacionMinHoras?: number;
+
   /** Profesionales que lo realizan. Reemplaza la lista completa. */
   @IsOptional()
   @IsArray()

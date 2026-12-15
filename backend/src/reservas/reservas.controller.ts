@@ -15,6 +15,7 @@ import { Public, RequirePermissions } from '../auth/decorators/auth.decorators';
 import { PERMISSIONS } from '../roles/roles.constants';
 import {
   CrearReservaDto,
+  CrearTurnoDto,
   DatosClienteDto,
   ListarReservasQuery,
   TokenDto,
@@ -33,6 +34,12 @@ export class ReservasPublicController {
   @Post()
   crear(@Body() dto: CrearReservaDto) {
     return this.reservas.crear(dto);
+  }
+
+  /** Reserva de un servicio TURNO, sin clase. */
+  @Post('turnos')
+  crearTurno(@Body() dto: CrearTurnoDto) {
+    return this.reservas.crearTurno(dto);
   }
 
   /**

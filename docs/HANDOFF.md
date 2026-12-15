@@ -45,7 +45,7 @@ Son mockups de una herramienta de diseño, **no código para copiar**:
 - **Dos tipos de servicio**, con un campo `tipo` en el servicio:
   - `CLASE` (Pilates): horario fijo y cupo para varias personas.
   - `TURNO` (estética): una persona con una profesional.
-- **El paso 2 de la landing cambia según el tipo.** La variante `TURNO` (elegir profesional, día y hora) todavía no está diseñada.
+- **El paso 2 de la landing cambia según el tipo.** La variante `TURNO` (elegir profesional, día y hora) está en `diseno/Turno.dc.html`.
 - **Invitados y alumnos:** un invitado pasa a ser alumno cuando confirma su primera reserva.
 - **Cupo:** los pendientes ocupan cupo.
 - **Panel del administrador:** desde el dashboard se puede confirmar a mano o reenviar el correo.
