@@ -70,6 +70,8 @@ export interface DatosReserva {
   inicio: string;
   fin: string;
   sala: string | null;
+  /** Lo que el estudio pide tener en cuenta para este servicio. */
+  indicaciones: string | null;
   venceEn: string;
   cancelableHasta: string;
 }

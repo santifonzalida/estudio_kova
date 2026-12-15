@@ -69,9 +69,15 @@ type Estado =
                 <dd class="m-0 font-semibold">{{ r.hora }} hs</dd>
               </div>
             </dl>
+            @if (r.indicaciones) {
+              <p
+                class="m-0 w-full rounded-xl bg-fondo px-4 py-3.5 text-left text-sm leading-normal whitespace-pre-line text-texto-3"
+              >
+                <strong class="text-texto">Antes de venir:</strong> {{ r.indicaciones }}
+              </p>
+            }
             <p class="m-0 text-sm leading-normal text-texto-2">
-              Llegá 10 minutos antes y traé medias antideslizantes. Podés cancelar hasta el
-              {{ cancelableHasta() }} desde el mismo correo.
+              Podés cancelar hasta el {{ cancelableHasta() }} desde el mismo correo.
             </p>
             <div class="flex flex-wrap justify-center gap-3">
               <button type="button" class="btn-secundario" (click)="agregarAlCalendario(r)">

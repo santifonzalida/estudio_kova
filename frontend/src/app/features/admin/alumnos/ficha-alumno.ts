@@ -152,7 +152,7 @@ const ESTADO_RESERVA: Record<string, { texto: string; clase: string }> = {
                 class="btn-panel"
                 [disabled]="guardando() || (!!ficha() && form.pristine)"
               >
-                {{ guardando() ? 'Guardando…' : ficha() ? 'Guardar cambios' : 'Dar de alta' }}
+                {{ guardando() ? 'Guardando…' : 'Guardar' }}
               </button>
             </div>
           </form>

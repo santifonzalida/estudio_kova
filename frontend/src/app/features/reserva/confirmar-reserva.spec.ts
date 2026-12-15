@@ -40,6 +40,14 @@ describe('ConfirmarReserva', () => {
     expect(texto).toContain('Martes 1 de diciembre');
     expect(texto).toContain('11:00 hs');
     expect(texto).toContain('martes 1/12, 08:00 hs');
+    expect(texto).toContain('Antes de venir: Traé medias antideslizantes.');
+  });
+
+  it('sin indicaciones no muestra el recuadro', async () => {
+    const f = setup();
+    http.expectOne('/api/public/reservas/confirmar').flush({ ...DATOS, indicaciones: null });
+    await f.whenStable();
+    expect(f.nativeElement.textContent).not.toContain('Antes de venir');
   });
 
   it.each([

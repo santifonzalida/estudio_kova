@@ -229,7 +229,7 @@ const PRECIO = [Validators.min(0), Validators.max(99_999_999), Validators.patter
           </button>
         }
         <button type="submit" class="btn-panel flex-1" [disabled]="guardando()">
-          {{ guardando() ? 'Guardando…' : s ? 'Guardar' : 'Crear servicio' }}
+          {{ guardando() ? 'Guardando…' : 'Guardar' }}
         </button>
       </div>
     </form>

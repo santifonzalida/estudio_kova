@@ -25,9 +25,7 @@ const DIAS_VISIBLES = 6;
       @if (servicio().tipo === 'CLASE') {
         <div class="flex flex-col gap-1.5">
           <h2 class="m-0 font-display text-[30px] font-semibold">Elegí día y horario</h2>
-          <p class="m-0 text-base text-texto-2">
-            Elegí la clase que mejor te quede. Todas son para cualquier nivel.
-          </p>
+          <p class="m-0 text-base text-texto-2">Elegí la clase que mejor te quede.</p>
         </div>
 
         <div role="tablist" aria-label="Días" class="flex gap-2.5 overflow-x-auto pb-1">

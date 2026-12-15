@@ -12,6 +12,7 @@ export const DATOS: DatosReserva = {
   inicio: '2026-12-01T14:00:00.000Z',
   fin: '2026-12-01T14:50:00.000Z',
   sala: null,
+  indicaciones: 'Traé medias antideslizantes.',
   venceEn: '2026-11-30T23:00:00.000Z',
   cancelableHasta: '2026-12-01T11:00:00.000Z',
 };

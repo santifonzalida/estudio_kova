@@ -169,7 +169,7 @@ import { ProfesionalAdmin, ProfesionalForm, ServicioAdmin } from '../admin.model
               </button>
             }
             <button type="submit" class="btn-panel flex-1" [disabled]="guardando()">
-              {{ guardando() ? 'Guardando…' : editando() ? 'Guardar cambios' : 'Dar de alta' }}
+              {{ guardando() ? 'Guardando…' : 'Guardar' }}
             </button>
           </div>
           @if (aviso(); as a) {

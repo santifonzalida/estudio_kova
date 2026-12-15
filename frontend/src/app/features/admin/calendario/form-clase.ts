@@ -50,7 +50,7 @@ import {
         </select>
         @if (profesionalesDelServicio().length === 0) {
           <span class="text-[13px] text-texto-2">
-            Ningún profesional activo dicta este servicio. Asignáselo en Profesionales.
+            Ningún profesional activo dicta este servicio. Asignáselo en Servicios.
           </span>
         }
       </div>
@@ -138,7 +138,7 @@ import {
           Cancelar
         </button>
         <button type="submit" class="btn-panel flex-1" [disabled]="guardando()">
-          {{ guardando() ? 'Guardando…' : 'Guardar clase' }}
+          {{ guardando() ? 'Guardando…' : 'Guardar' }}
         </button>
       </div>
     </form>
@@ -208,6 +208,15 @@ export class FormClase implements OnInit {
         this.form.controls.duracionMin.disable();
       }
     } else {
+      const { servicioId, profesionalId, duracionMin } = this.form.controls;
+      servicioId.valueChanges.subscribe((id) => {
+        const servicio = this.serviciosClase().find((s) => s.id === id);
+        if (servicio) duracionMin.setValue(servicio.duracionMin);
+        // Quien estaba elegido puede no dictar el servicio nuevo.
+        if (!this.profesionalesDelServicio().some((p) => p.id === profesionalId.value)) {
+          profesionalId.setValue(null);
+        }
+      });
       const primero = this.serviciosClase()[0];
       this.form.patchValue({
         servicioId: primero?.id ?? null,

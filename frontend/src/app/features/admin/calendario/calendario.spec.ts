@@ -8,10 +8,10 @@ describe('Calendario', () => {
   let fixture: ComponentFixture<Calendario>;
   let http: HttpTestingController;
 
-  async function setup() {
+  async function setup(servicios = SERVICIOS) {
     ({ fixture, http } = montar(Calendario));
     http.expectOne('/api/admin/profesionales').flush([PROFESIONAL]);
-    http.expectOne('/api/admin/servicios').flush(SERVICIOS);
+    http.expectOne('/api/admin/servicios').flush(servicios);
     http.expectOne((r) => r.url === '/api/admin/clases').flush([clase()]);
     await fixture.whenStable();
   }
@@ -72,6 +72,31 @@ describe('Calendario', () => {
     http.expectOne((r) => r.url === '/api/admin/clases').flush([]);
     await fixture.whenStable();
     expect(texto(fixture)).toContain('Se crearon 2 clases');
+  });
+
+  it('al cambiar de servicio toma su duración y descarta a quien no lo dicta', async () => {
+    const yoga = { ...SERVICIOS[0]!, id: 3, nombre: 'Yoga', duracionMin: 75 };
+    await setup([...SERVICIOS, yoga]);
+    boton(fixture, '+ Nueva clase').click();
+    await fixture.whenStable();
+    const el = <T extends HTMLElement>(s: string) => fixture.nativeElement.querySelector(s) as T;
+    const elegir = async (s: string, i: number) => {
+      el<HTMLSelectElement>(s).selectedIndex = i;
+      el(s).dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+    expect(el<HTMLInputElement>('#n-dur').value).toBe('50');
+
+    await elegir('#n-prof', 1);
+    await elegir('#n-tipo', 1);
+    expect(el<HTMLInputElement>('#n-dur').value).toBe('75');
+
+    // Nadie dicta Yoga: no se puede guardar con la profesional anterior.
+    escribir(fixture, '#n-hora', '18:00');
+    el('form').dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    http.expectNone({ method: 'POST', url: '/api/admin/clases' });
+    expect(texto(fixture)).toContain('Ningún profesional activo dicta este servicio');
   });
 
   it('agrega un alumno a la clase', async () => {

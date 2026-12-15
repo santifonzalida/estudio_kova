@@ -50,7 +50,7 @@ Una barra con **1 Servicio → 2 Horario → 3 Mis datos**. El paso actual se ma
 Para **Pilates**:
 
 1. Enlace “← Cambiar servicio”.
-2. Título “Elegí día y horario” y la aclaración de que todas las clases son para cualquier nivel.
+2. Título “Elegí día y horario” y la aclaración de elegir la clase que mejor quede. (El nivel va en la descripción de cada servicio: no todos son para cualquier nivel.)
 3. Tira de días (6 días hábiles hacia adelante).
 4. Lista de todas las clases del día: hora, duración, profesional y lugares libres. Las completas aparecen atenuadas y no se pueden elegir.
 
@@ -82,7 +82,7 @@ El correo es el único paso que convierte una reserva pendiente en confirmada: e
 
 - Ícono de check, etiqueta "Reserva confirmada" y el título "¡Te esperamos, Sofía!".
 - Clase, profesional, día y horario confirmados.
-- Indicaciones: llegar 10 minutos antes, traer medias antideslizantes y cancelar hasta \[X\] horas antes desde el mismo correo.
+- Indicaciones: las de cada servicio, que se cargan en el panel (en Pilates: llegar 10 minutos antes y traer medias antideslizantes), y cancelar hasta \[X\] horas antes desde el mismo correo.
 - Botones "Agregar al calendario" y "Reservar otra clase".
 
 El correo y esta pantalla todavía nombran la clase como "Reformer intermedio", un tipo que la landing ya no usa (ver Pendientes).
