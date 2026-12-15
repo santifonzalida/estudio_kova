@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  Bloqueo,
+  BloqueoCreado,
   CambiosClase,
   CategoriaAdmin,
   ClaseDetalle,
@@ -11,9 +13,12 @@ import {
   DatosAlumno,
   FichaCliente,
   FiltroAlumnos,
+  Franja,
   ImpactoDesactivar,
   ListadoClientes,
   NuevaClase,
+  NuevoBloqueo,
+  NuevoTurno,
   ProfesionalAdmin,
   ProfesionalForm,
   ReservaAdmin,
@@ -58,6 +63,48 @@ export class AdminApi {
 
   agregarAlumno(claseId: number, datos: DatosAlumno): Observable<ReservaAdmin> {
     return this.http.post<ReservaAdmin>(`${API}/clases/${claseId}/reservas`, datos);
+  }
+
+  // ---------- Turnos ----------
+
+  turnos(desde: string, hasta: string, profesionalId?: number): Observable<ReservaAdmin[]> {
+    const params: Record<string, string | number> = { desde, hasta };
+    if (profesionalId) params['profesionalId'] = profesionalId;
+    return this.http.get<ReservaAdmin[]>(`${API}/turnos`, { params });
+  }
+
+  /** Horas libres ("HH:mm") de una profesional en un día. */
+  horasLibres(servicioId: number, profesionalId: number, fecha: string): Observable<string[]> {
+    return this.http.get<string[]>(`${API}/turnos/disponibles`, {
+      params: { servicioId, profesionalId, fecha },
+    });
+  }
+
+  crearTurno(datos: NuevoTurno): Observable<ReservaAdmin> {
+    return this.http.post<ReservaAdmin>(`${API}/turnos`, datos);
+  }
+
+  // ---------- Horarios y bloqueos ----------
+
+  horarios(profesionalId: number): Observable<Franja[]> {
+    return this.http.get<Franja[]>(`${API}/profesionales/${profesionalId}/horarios`);
+  }
+
+  guardarHorarios(profesionalId: number, franjas: Franja[]): Observable<Franja[]> {
+    return this.http.put<Franja[]>(`${API}/profesionales/${profesionalId}/horarios`, { franjas });
+  }
+
+  bloqueos(profesionalId?: number): Observable<Bloqueo[]> {
+    const params: Record<string, number> = profesionalId ? { profesionalId } : {};
+    return this.http.get<Bloqueo[]>(`${API}/bloqueos`, { params });
+  }
+
+  crearBloqueo(datos: NuevoBloqueo): Observable<BloqueoCreado> {
+    return this.http.post<BloqueoCreado>(`${API}/bloqueos`, datos);
+  }
+
+  borrarBloqueo(id: number): Observable<void> {
+    return this.http.delete<void>(`${API}/bloqueos/${id}`);
   }
 
   // ---------- Reservas ----------

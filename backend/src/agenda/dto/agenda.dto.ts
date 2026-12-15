@@ -81,6 +81,19 @@ export class ListarBloqueosQuery {
   profesionalId?: number;
 }
 
+export class HorariosDelDiaQuery {
+  @Type(() => Number)
+  @IsInt()
+  servicioId: number;
+
+  @Type(() => Number)
+  @IsInt()
+  profesionalId: number;
+
+  @Matches(FECHA_REGEX, FECHA)
+  fecha: string;
+}
+
 export class TurnosDisponiblesQuery {
   @Type(() => Number)
   @IsInt()

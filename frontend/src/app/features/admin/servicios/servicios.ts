@@ -348,6 +348,12 @@ export class Servicios {
           ` dar, cancelalas desde el calendario.`,
       );
     }
+    if (!i.clasesFuturas && i.reservasActivas) {
+      partes.push(
+        `Tiene ${plural(i.reservasActivas, 'turno reservado', 'turnos reservados')}. Se mantienen:` +
+          ' si no se van a hacer, cancelalos desde el calendario.',
+      );
+    }
     if (i.seriesActivas) {
       partes.push('Las clases que se repiten todas las semanas dejan de generarse.');
     }

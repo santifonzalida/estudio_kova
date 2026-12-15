@@ -49,6 +49,8 @@ describe('Servicios', () => {
     escribir(fixture, '#s-efectivo', '15000');
     escribir(fixture, '#s-indicaciones', 'Vení sin esmalte');
     el(fixture).querySelectorAll<HTMLInputElement>('input[type=radio]')[1]!.click();
+    await fixture.whenStable();
+    escribir(fixture, '#s-margen', '15');
     el(fixture).querySelector<HTMLInputElement>('fieldset input[type=checkbox]')!.click();
     enviar(fixture);
 
@@ -65,6 +67,8 @@ describe('Servicios', () => {
       incluye: null,
       indicaciones: 'Vení sin esmalte',
       profesionalIds: [5],
+      margenMin: 15,
+      anticipacionMinHoras: 2,
     });
     const creado: ServicioAdmin = {
       ...PILATES,
@@ -104,6 +108,7 @@ describe('Servicios', () => {
     const req = http.expectOne({ method: 'PATCH', url: '/api/admin/servicios/1' });
     expect(req.request.body).toMatchObject({ nombre: 'Reformer', profesionalIds: [5] });
     expect(req.request.body).not.toHaveProperty('tipo');
+    expect(req.request.body).not.toHaveProperty('margenMin');
     req.flush({ message: 'Ya existe un servicio' }, { status: 409, statusText: 'Conflict' });
     await fixture.whenStable();
     expect(texto(fixture)).toContain('Ya existe un servicio');
@@ -134,6 +139,16 @@ describe('Servicios', () => {
       expect(porLabel(fixture, 'Activo: Clase de Pilates').getAttribute('aria-checked')).toBe(
         'false',
       );
+    });
+
+    it('en un turno avisa los que ya están reservados', async () => {
+      const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      const { fixture, http } = await setup();
+      porLabel(fixture, 'Activo: Masaje relajante').click();
+      http
+        .expectOne('/api/admin/servicios/2/impacto')
+        .flush({ clasesFuturas: 0, reservasActivas: 3, ultimaClase: null, seriesActivas: 0 });
+      expect(confirmar.mock.calls[0]![0]).toContain('Tiene 3 turnos reservados. Se mantienen');
     });
 
     it('si no se acepta, no cambia nada', async () => {

@@ -8,9 +8,13 @@ import {
   TipoServicio,
 } from '../src/catalogo/entities/servicio.entity';
 import { ClasesService } from '../src/clases/clases.service';
-import { fechaLocal, sumarDias } from '../src/common/fecha';
+import { fechaLocal, localToUtc, sumarDias } from '../src/common/fecha';
+import { DashboardService } from '../src/dashboard/dashboard.service';
 import { Profesional } from '../src/profesionales/entities/profesional.entity';
-import { Reserva } from '../src/reservas/entities/reserva.entity';
+import {
+  EstadoReserva,
+  Reserva,
+} from '../src/reservas/entities/reserva.entity';
 import { ReservasService } from '../src/reservas/reservas.service';
 import { crearAppDePrueba, limpiar, NotificadorFalso } from './setup-int';
 
@@ -276,6 +280,110 @@ describe('Turnos (integración con Postgres)', () => {
     });
   });
 
+  describe('panel', () => {
+    const agregar = (hora: string, extra: Record<string, unknown> = {}) =>
+      reservas.agregarTurno({
+        ...persona(9),
+        servicioId: masaje.id,
+        profesionalId: paula.id,
+        fecha: DIA(),
+        hora,
+        ...extra,
+      });
+
+    it('carga un turno confirmado, también fuera del horario de atención', async () => {
+      const t = await agregar('20:15');
+      expect(t).toMatchObject({
+        estado: 'CONFIRMADA',
+        clase: { id: null, profesional: 'Paula', hora: '20:15' },
+      });
+      expect(notificador.creadas).toHaveLength(0);
+      const lista = await reservas.listarTurnos({
+        desde: DIA(),
+        hasta: DIA(),
+      });
+      expect(lista.map((x) => x.id)).toEqual([t.id]);
+      expect(
+        await reservas.listarTurnos({
+          desde: DIA(),
+          hasta: DIA(),
+          profesionalId: camila.id,
+        }),
+      ).toEqual([]);
+    });
+
+    it('no lo pisa con otro turno, un bloqueo ni lo pone en el pasado', async () => {
+      await reservar(1, '10:00', paula.id);
+      await expect(agregar('10:45')).rejects.toThrow('ya tiene un turno');
+      await agenda.crearBloqueo({ desde: DIA(), hasta: DIA() });
+      await expect(agregar('15:00')).rejects.toThrow('bloqueado');
+      await expect(
+        agregar('10:00', { fecha: sumarDias(HOY(), -1) }),
+      ).rejects.toThrow('pasado');
+      await expect(agregar('10:00', { profesionalId: 999 })).rejects.toThrow(
+        'no realiza',
+      );
+    });
+
+    it('ofrece horarios aunque la profesional no esté en el sitio', async () => {
+      await ds
+        .getRepository(Profesional)
+        .update(paula.id, { mostrarEnSitio: false });
+      await ds
+        .getRepository(Servicio)
+        .update(masaje.id, { anticipacionMinHoras: 700 });
+      const q = {
+        servicioId: masaje.id,
+        profesionalId: paula.id,
+        fecha: DIA(),
+      };
+      expect(await agenda.disponiblesAdmin(q)).toHaveLength(5);
+    });
+
+    it('al cancelarlo avisa a la persona y libera el horario', async () => {
+      const t = await agregar('10:00');
+      await reservas.cancelarAdmin(t.id);
+      expect(notificador.turnosCancelados).toMatchObject([
+        { email: 'persona9@test.com', servicio: 'Masaje relajante' },
+      ]);
+      await reservas.cancelarAdmin(t.id); // idempotente: no vuelve a avisar
+      expect(notificador.turnosCancelados).toHaveLength(1);
+      expect(await libres(paula.id)).toHaveLength(5);
+    });
+
+    it('las vencidas no aparecen en el calendario', async () => {
+      await reservar(1, '10:00', paula.id);
+      await ds.query(
+        `UPDATE reservas SET vence_en = now() - interval '1 minute'`,
+      );
+      expect(
+        await reservas.listarTurnos({ desde: DIA(), hasta: DIA() }),
+      ).toEqual([]);
+    });
+
+    it('el dashboard suma los turnos de hoy', async () => {
+      const cliente = await ds.query(
+        `INSERT INTO clientes (email, nombre, apellido, telefono)
+         VALUES ('hoy@test.com', 'Hoy', 'Prueba', '1122334455') RETURNING id`,
+      );
+      const inicio = localToUtc(HOY(), '12:00');
+      await ds.getRepository(Reserva).save({
+        servicioId: masaje.id,
+        profesionalId: paula.id,
+        clienteId: cliente[0].id,
+        inicio,
+        fin: new Date(inicio.getTime() + 3_600_000),
+        estado: EstadoReserva.CONFIRMADA,
+        tokenConfirmacionHash: 'a',
+        tokenCancelacionHash: 'b',
+        venceEn: inicio,
+      });
+      const d = await app.get(DashboardService).resumen();
+      expect(d.reservasHoy).toBe(1);
+      expect(d.turnosHoy).toHaveLength(1);
+    });
+  });
+
   describe('horarios y bloqueos', () => {
     it('reemplaza la semana y valida las franjas', async () => {
       const martes = { diaSemana: 2, desde: '15:00', hasta: '19:00' };
@@ -307,6 +415,9 @@ describe('Turnos (integración con Postgres)', () => {
       });
       expect(b).toMatchObject({
         profesional: { nombre: 'Paula' },
+        desde: DIA(),
+        hasta: sumarDias(DIA(), 7),
+        horaDesde: null,
         motivo: 'Vacaciones',
         afectados: { turnos: 1, clases: 0 },
       });

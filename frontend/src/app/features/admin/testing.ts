@@ -56,6 +56,8 @@ export const SERVICIOS: ServicioAdmin[] = [
     descripcionLarga: '',
     incluye: null,
     indicaciones: null,
+    margenMin: 0,
+    anticipacionMinHoras: 2,
     categoria: { id: 1, nombre: 'Pilates' },
     profesionales: [{ id: 5, nombre: 'Lucía Ferreyra' }],
   },
@@ -71,6 +73,8 @@ export const SERVICIOS: ServicioAdmin[] = [
     descripcionLarga: '',
     incluye: null,
     indicaciones: null,
+    margenMin: 0,
+    anticipacionMinHoras: 2,
     categoria: { id: 2, nombre: 'Spa & masajes' },
     profesionales: [],
   },
@@ -152,6 +156,7 @@ export function detalle(extra: Partial<ClaseDetalle> = {}): ClaseDetalle {
 export function pendiente(extra: Partial<ReservaAdmin> = {}): ReservaAdmin {
   return {
     id: 'r2',
+    inicio: new Date(Date.now() + 86_400_000).toISOString(),
     estado: 'PENDIENTE',
     primeraVez: true,
     venceEn: new Date(Date.now() + 3_600_000).toISOString(),
@@ -171,6 +176,24 @@ export function pendiente(extra: Partial<ReservaAdmin> = {}): ReservaAdmin {
       fecha: hoyEnEstudio(),
       hora: '11:00',
       horaFin: '11:50',
+    },
+    ...extra,
+  };
+}
+
+/** Turno de masaje, para el calendario y el dashboard. */
+export function turno(extra: Partial<ReservaAdmin> = {}): ReservaAdmin {
+  return {
+    ...pendiente(),
+    id: 't1',
+    estado: 'CONFIRMADA',
+    clase: {
+      id: null,
+      servicio: 'Masaje relajante',
+      profesional: 'Paula Herrera',
+      fecha: hoyEnEstudio(),
+      hora: '10:00',
+      horaFin: '11:00',
     },
     ...extra,
   };

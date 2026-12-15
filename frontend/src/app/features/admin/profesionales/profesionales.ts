@@ -5,16 +5,22 @@ import { iniciales } from '../../../core/formato';
 import { mensajeError } from '../../reserva/errores';
 import { AdminApi } from '../admin-api.service';
 import { ProfesionalAdmin, ProfesionalForm, ServicioAdmin } from '../admin.models';
+import { AgendaDialogo } from './agenda-dialogo';
 
 @Component({
   selector: 'app-profesionales',
   // Las secciones de la página se separan entre sí (el host es el contenedor).
   host: { class: 'flex flex-col gap-6' },
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AgendaDialogo],
   template: `
-    <div class="flex flex-col gap-1">
-      <h1 class="titulo-panel">Profesionales</h1>
-      <p class="m-0 text-[15px] text-texto-2">Quienes dictan clases y atienden en el estudio.</p>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="flex flex-col gap-1">
+        <h1 class="titulo-panel">Profesionales</h1>
+        <p class="m-0 text-[15px] text-texto-2">Quienes dictan clases y atienden en el estudio.</p>
+      </div>
+      <button type="button" class="btn-panel-secundario" (click)="agenda.set({ de: null })">
+        Feriados y cierres
+      </button>
     </div>
 
     @if (error(); as e) {
@@ -70,9 +76,24 @@ import { ProfesionalAdmin, ProfesionalForm, ServicioAdmin } from '../admin.model
                 </span>
                 {{ p.activo ? 'Activo' : 'Inactivo' }}
               </button>
-              <button type="button" class="text-sm text-acento underline" (click)="editar(p)">
-                Editar
-              </button>
+              <span class="flex gap-3">
+                <button
+                  type="button"
+                  class="min-h-11 text-sm text-acento underline"
+                  [attr.aria-label]="'Horarios de ' + p.nombre"
+                  (click)="agenda.set({ de: p })"
+                >
+                  Horarios
+                </button>
+                <button
+                  type="button"
+                  class="min-h-11 text-sm text-acento underline"
+                  [attr.aria-label]="'Editar ' + p.nombre"
+                  (click)="editar(p)"
+                >
+                  Editar
+                </button>
+              </span>
             </div>
           </article>
         } @empty {
@@ -178,6 +199,10 @@ import { ProfesionalAdmin, ProfesionalForm, ServicioAdmin } from '../admin.model
         </form>
       </aside>
     </div>
+
+    @if (agenda(); as a) {
+      <app-agenda-dialogo [profesional]="a.de" (cerrar)="agenda.set(null)" />
+    }
   `,
 })
 export class Profesionales {
@@ -194,6 +219,9 @@ export class Profesionales {
   protected readonly guardando = signal(false);
   protected readonly errorForm = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
+
+  /** Diálogo de horarios: de una profesional, o de todo el estudio (null). */
+  protected readonly agenda = signal<{ de: ProfesionalAdmin | null } | null>(null);
 
   protected readonly iniciales = iniciales;
 

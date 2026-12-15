@@ -14,10 +14,12 @@ import { Throttle } from '@nestjs/throttler';
 import { Public, RequirePermissions } from '../auth/decorators/auth.decorators';
 import { PERMISSIONS } from '../roles/roles.constants';
 import {
+  AgregarTurnoDto,
   CrearReservaDto,
   CrearTurnoDto,
   DatosClienteDto,
   ListarReservasQuery,
+  ListarTurnosQuery,
   TokenDto,
 } from './dto/reserva.dto';
 import { ReservasService } from './reservas.service';
@@ -89,6 +91,18 @@ export class ReservasAdminController {
   @HttpCode(HttpStatus.OK)
   reenviar(@Param('id', ParseUUIDPipe) id: string) {
     return this.reservas.reenviar(id);
+  }
+
+  @RequirePermissions(PERMISSIONS.RESERVAS_READ)
+  @Get('turnos')
+  listarTurnos(@Query() q: ListarTurnosQuery) {
+    return this.reservas.listarTurnos(q);
+  }
+
+  @RequirePermissions(PERMISSIONS.RESERVAS_WRITE)
+  @Post('turnos')
+  agregarTurno(@Body() dto: AgregarTurnoDto) {
+    return this.reservas.agregarTurno(dto);
   }
 
   @RequirePermissions(PERMISSIONS.RESERVAS_WRITE)

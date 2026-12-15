@@ -8,6 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { mensajeError } from '../../reserva/errores';
 import { TipoServicio } from '../../reserva/reserva.models';
@@ -22,6 +23,13 @@ export interface Edicion {
 
 // Los precios se muestran sin centavos en el sitio: se cargan igual.
 const PRECIO = [Validators.min(0), Validators.max(99_999_999), Validators.pattern(/^\d+$/)];
+
+const entero = (min: number, max: number) => [
+  Validators.required,
+  Validators.min(min),
+  Validators.max(max),
+  Validators.pattern(/^\d+$/),
+];
 
 /** Alta y edición de un servicio. */
 @Component({
@@ -109,6 +117,43 @@ const PRECIO = [Validators.min(0), Validators.max(99_999_999), Validators.patter
           <span class="text-[13px] text-texto-2">Las clases ya creadas mantienen su duración.</span>
         }
       </div>
+
+      @if (esTurno()) {
+        <div class="grid grid-cols-2 gap-2">
+          <div class="flex flex-col gap-1.5">
+            <label for="s-margen" class="text-sm font-medium">Margen después (min)</label>
+            <input
+              id="s-margen"
+              class="campo"
+              type="number"
+              min="0"
+              max="240"
+              step="5"
+              formControlName="margenMin"
+              [attr.aria-invalid]="invalido('margenMin')"
+            />
+            <span class="text-[13px] text-texto-2">Para limpiar o preparar.</span>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="s-anticipacion" class="text-sm font-medium">Anticipación (horas)</label>
+            <input
+              id="s-anticipacion"
+              class="campo"
+              type="number"
+              min="0"
+              max="720"
+              formControlName="anticipacionMinHoras"
+              [attr.aria-invalid]="invalido('anticipacionMinHoras')"
+            />
+            <span class="text-[13px] text-texto-2">Mínima para reservar en el sitio.</span>
+          </div>
+        </div>
+        @if (invalido('margenMin') || invalido('anticipacionMinHoras')) {
+          <span class="text-[13px] text-peligro">
+            Ingresá un margen de 0 a 240 minutos y una anticipación de 0 a 720 horas.
+          </span>
+        }
+      }
 
       <div class="flex flex-col gap-1.5">
         <div class="grid grid-cols-2 gap-2">
@@ -275,6 +320,8 @@ export class FormServicio {
       60 as number | null,
       [Validators.required, Validators.min(5), Validators.max(600), Validators.pattern(/^\d+$/)],
     ],
+    margenMin: [0 as number | null, entero(0, 240)],
+    anticipacionMinHoras: [2 as number | null, entero(0, 720)],
     precioEfectivo: [null as number | null, PRECIO],
     precioTransferencia: [null as number | null, PRECIO],
     descripcion: this.fb.nonNullable.control(''),
@@ -282,6 +329,11 @@ export class FormServicio {
     incluye: this.fb.nonNullable.control(''),
     indicaciones: this.fb.nonNullable.control(''),
   });
+
+  private readonly tipo = toSignal(this.form.controls.tipo.valueChanges, {
+    initialValue: this.form.controls.tipo.value,
+  });
+  protected readonly esTurno = computed(() => this.tipo() === 'TURNO');
 
   /** Activos, más los inactivos que ya estaban asignados. */
   protected readonly opciones = computed(() =>
@@ -298,6 +350,8 @@ export class FormServicio {
         categoriaId: s?.categoria.id ?? categoriaId,
         tipo: s?.tipo ?? 'CLASE',
         duracionMin: s?.duracionMin ?? 60,
+        margenMin: s?.margenMin ?? 0,
+        anticipacionMinHoras: s?.anticipacionMinHoras ?? 2,
         precioEfectivo: s?.precioEfectivo ?? null,
         precioTransferencia: s?.precioTransferencia ?? null,
         descripcion: s?.descripcion ?? '',
@@ -323,6 +377,10 @@ export class FormServicio {
   }
 
   protected guardar(): void {
+    if (!this.esTurno()) {
+      // Ocultos en las clases: lo que haya quedado escrito no puede frenar el guardado.
+      this.form.patchValue({ margenMin: 0, anticipacionMinHoras: 2 });
+    }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       // El formulario es largo: el error puede haber quedado fuera de la vista.
@@ -342,6 +400,10 @@ export class FormServicio {
       incluye: v.incluye.trim() || null,
       indicaciones: v.indicaciones.trim() || null,
       profesionalIds: [...this.elegidos()],
+      ...(this.esTurno() && {
+        margenMin: v.margenMin!,
+        anticipacionMinHoras: v.anticipacionMinHoras!,
+      }),
     };
     this.guardando.set(true);
     this.error.set(null);

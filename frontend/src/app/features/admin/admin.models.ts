@@ -42,6 +42,7 @@ export interface ClaseDetalle extends ClaseResumen {
 
 export interface ReservaAdmin {
   id: string;
+  inicio: string;
   estado: EstadoReserva;
   primeraVez: boolean;
   venceEn: string;
@@ -66,6 +67,7 @@ export interface Dashboard {
   alumnosNuevosMes: number;
   ocupacionSemanal: number | null;
   clasesHoy: ClaseResumen[];
+  turnosHoy: ReservaAdmin[];
   pendientes: ReservaAdmin[];
 }
 
@@ -81,6 +83,10 @@ export interface ServicioAdmin {
   descripcionLarga: string;
   incluye: string | null;
   indicaciones: string | null;
+  /** Solo turnos: minutos libres después de cada uno. */
+  margenMin: number;
+  /** Solo turnos: horas de anticipación mínima para reservar desde el sitio. */
+  anticipacionMinHoras: number;
   categoria: { id: number; nombre: string };
   profesionales: { id: number; nombre: string }[];
 }
@@ -97,6 +103,8 @@ export interface ServicioForm {
   descripcionLarga: string;
   incluye: string | null;
   indicaciones: string | null;
+  margenMin?: number;
+  anticipacionMinHoras?: number;
   profesionalIds: number[];
   activo?: boolean;
 }
@@ -138,6 +146,44 @@ export interface ProfesionalForm {
   mostrarEnSitio: boolean;
   servicioIds: number[];
   activo?: boolean;
+}
+
+/** Horario semanal de atención: 1 = lunes … 7 = domingo. */
+export interface Franja {
+  diaSemana: number;
+  desde: string;
+  hasta: string;
+}
+
+export interface Bloqueo {
+  id: number;
+  /** null = todo el estudio. */
+  profesional: { id: number; nombre: string } | null;
+  desde: string;
+  hasta: string;
+  /** null = días enteros. */
+  horaDesde: string | null;
+  horaHasta: string | null;
+  motivo: string | null;
+}
+
+export interface NuevoBloqueo {
+  profesionalId: number | null;
+  desde: string;
+  hasta: string;
+  horaDesde?: string;
+  horaHasta?: string;
+  motivo: string | null;
+}
+
+/** Lo ya reservado dentro de un bloqueo nuevo: se mantiene. */
+export type BloqueoCreado = Bloqueo & { afectados: { turnos: number; clases: number } };
+
+export interface NuevoTurno extends DatosAlumno {
+  servicioId: number;
+  profesionalId: number;
+  fecha: string;
+  hora: string;
 }
 
 export interface NuevaClase {

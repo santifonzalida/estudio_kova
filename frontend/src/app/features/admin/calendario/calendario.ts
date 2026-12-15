@@ -12,22 +12,35 @@ import {
 } from '../../../core/formato';
 import { mensajeError } from '../../reserva/errores';
 import { AdminApi } from '../admin-api.service';
-import { ClaseDetalle, ClaseResumen, ProfesionalAdmin, ServicioAdmin } from '../admin.models';
+import {
+  ClaseDetalle,
+  ClaseResumen,
+  ProfesionalAdmin,
+  ReservaAdmin,
+  ServicioAdmin,
+} from '../admin.models';
 import { DetalleClase } from './detalle-clase';
+import { DetalleTurno } from './detalle-turno';
 import { FormClase } from './form-clase';
+import { FormTurno } from './form-turno';
 
 function semanaInicial(hoy: string): string {
   const lunes = lunesDe(hoy);
   return sumarDias(lunes, 6) === hoy ? sumarDias(hoy, 1) : lunes;
 }
 
-type Panel = { modo: 'vacio' } | { modo: 'detalle' } | { modo: 'nueva' } | { modo: 'editar' };
+type Panel = { modo: 'vacio' | 'detalle' | 'nueva' | 'editar' | 'turno' | 'nuevo-turno' };
+
+/** Lo que se muestra en un día: clases y turnos, por hora. */
+type Evento =
+  | { tipo: 'clase'; hora: string; c: ClaseResumen }
+  | { tipo: 'turno'; hora: string; t: ReservaAdmin };
 
 @Component({
   selector: 'app-calendario',
   // Las secciones de la página se separan entre sí (el host es el contenedor).
   host: { class: 'flex flex-col gap-6' },
-  imports: [DetalleClase, FormClase],
+  imports: [DetalleClase, DetalleTurno, FormClase, FormTurno],
   template: `
     <div class="flex flex-wrap items-center justify-between gap-4">
       <h1 class="titulo-panel">Calendario</h1>
@@ -92,6 +105,11 @@ type Panel = { modo: 'vacio' } | { modo: 'detalle' } | { modo: 'nueva' } | { mod
             <option [value]="p.id">{{ p.nombre }}</option>
           }
         </select>
+        @if (hayTurnos()) {
+          <button type="button" class="btn-panel-secundario" (click)="nuevoTurno()">
+            + Nuevo turno
+          </button>
+        }
         <button type="button" class="btn-panel" (click)="nueva()">+ Nueva clase</button>
       </div>
     </div>
@@ -125,48 +143,81 @@ type Panel = { modo: 'vacio' } | { modo: 'detalle' } | { modo: 'nueva' } | { mod
                 </span>
               </h2>
               <ul class="m-0 flex list-none flex-col gap-2 p-2">
-                @for (c of d.clases; track c.id) {
+                @for (e of d.eventos; track clave(e)) {
                   <li>
-                    <button
-                      type="button"
-                      (click)="elegir(c.id)"
-                      [attr.aria-pressed]="c.id === seleccionId()"
-                      class="flex w-full flex-col items-start gap-[3px] rounded-[10px] p-2.5 text-left text-texto"
-                      [class]="
-                        c.id === seleccionId()
-                          ? 'border-2 border-acento bg-acento-suave'
-                          : 'border border-borde bg-[#f7f8f6] hover:border-acento'
-                      "
-                      [class.opacity-60]="c.estado === 'CANCELADA'"
-                    >
-                      <span class="text-xs font-semibold text-texto-3">{{ c.hora }}</span>
-                      <span
-                        class="text-[13px] font-semibold"
-                        [class.line-through]="c.estado === 'CANCELADA'"
-                        >{{ c.servicio }}</span
+                    @if (e.tipo === 'turno') {
+                      @let t = e.t;
+                      <button
+                        type="button"
+                        (click)="elegirTurno(t)"
+                        [attr.aria-pressed]="t.id === turnoId()"
+                        class="flex w-full flex-col items-start gap-[3px] rounded-[10px] p-2.5 text-left text-texto"
+                        [class]="
+                          t.id === turnoId()
+                            ? 'border-2 border-acento bg-acento-suave'
+                            : 'border border-borde bg-white hover:border-acento'
+                        "
                       >
-                      <span class="text-xs text-texto-2">{{ corto(c.profesional.nombre) }}</span>
-                      @if (c.estado === 'CANCELADA') {
-                        <span
-                          class="mt-0.5 rounded-full bg-gris-2 px-2 py-0.5 text-[11px] font-semibold text-texto-3"
-                          >Cancelada</span
+                        <span class="text-xs font-semibold text-texto-3"
+                          >{{ t.clase.hora }} a {{ t.clase.horaFin }}</span
                         >
-                      } @else {
+                        <span class="text-[13px] font-semibold">{{ t.clase.servicio }}</span>
+                        <span class="text-xs text-texto-2">{{ corto(t.clase.profesional) }}</span>
                         <span
                           class="mt-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold"
                           [class]="
-                            c.ocupados >= c.cupo
-                              ? 'bg-pendiente-bg text-pendiente'
-                              : 'border border-borde bg-white text-acento'
+                            t.estado === 'CONFIRMADA'
+                              ? 'bg-acento-suave text-acento'
+                              : 'bg-pendiente-bg text-pendiente'
                           "
+                          >Turno · {{ t.cliente.nombre }}</span
                         >
-                          {{ c.ocupados }}/{{ c.cupo }}
-                        </span>
-                      }
-                    </button>
+                      </button>
+                    } @else {
+                      @let c = e.c;
+                      <button
+                        type="button"
+                        (click)="elegir(c.id)"
+                        [attr.aria-pressed]="c.id === seleccionId()"
+                        class="flex w-full flex-col items-start gap-[3px] rounded-[10px] p-2.5 text-left text-texto"
+                        [class]="
+                          c.id === seleccionId()
+                            ? 'border-2 border-acento bg-acento-suave'
+                            : 'border border-borde bg-[#f7f8f6] hover:border-acento'
+                        "
+                        [class.opacity-60]="c.estado === 'CANCELADA'"
+                      >
+                        <span class="text-xs font-semibold text-texto-3">{{ c.hora }}</span>
+                        <span
+                          class="text-[13px] font-semibold"
+                          [class.line-through]="c.estado === 'CANCELADA'"
+                          >{{ c.servicio }}</span
+                        >
+                        <span class="text-xs text-texto-2">{{ corto(c.profesional.nombre) }}</span>
+                        @if (c.estado === 'CANCELADA') {
+                          <span
+                            class="mt-0.5 rounded-full bg-gris-2 px-2 py-0.5 text-[11px] font-semibold text-texto-3"
+                            >Cancelada</span
+                          >
+                        } @else {
+                          <span
+                            class="mt-0.5 rounded-full px-2 py-0.5 text-[11px] font-semibold"
+                            [class]="
+                              c.ocupados >= c.cupo
+                                ? 'bg-pendiente-bg text-pendiente'
+                                : 'border border-borde bg-white text-acento'
+                            "
+                          >
+                            {{ c.ocupados }}/{{ c.cupo }}
+                          </span>
+                        }
+                      </button>
+                    }
                   </li>
                 } @empty {
-                  <li class="px-1 py-3 text-center text-xs text-texto-2">Sin clases</li>
+                  <li class="px-1 py-3 text-center text-xs text-texto-2">
+                    {{ hayTurnos() ? 'Sin clases ni turnos' : 'Sin clases' }}
+                  </li>
                 }
               </ul>
             </div>
@@ -184,6 +235,20 @@ type Panel = { modo: 'vacio' } | { modo: 'detalle' } | { modo: 'nueva' } | { mod
               (guardada)="guardada($event)"
               (cancelar)="cerrarForm()"
             />
+          }
+          @case ('nuevo-turno') {
+            <app-form-turno
+              [servicios]="servicios()"
+              [profesionales]="profesionales()"
+              [fechaInicial]="fechaParaNueva()"
+              (guardado)="guardada($event)"
+              (cancelar)="cerrarForm()"
+            />
+          }
+          @case ('turno') {
+            @if (turno(); as t) {
+              <app-detalle-turno [turno]="t" (cambio)="turnoCambiado($event)" />
+            }
           }
           @case ('editar') {
             @if (detalle(); as d) {
@@ -209,7 +274,11 @@ type Panel = { modo: 'vacio' } | { modo: 'detalle' } | { modo: 'nueva' } | { mod
           }
           @default {
             <p class="m-0 text-[15px] text-texto-2">
-              Elegí una clase para ver quiénes están anotados, o creá una nueva.
+              {{
+                hayTurnos()
+                  ? 'Elegí una clase o un turno para ver el detalle, o creá uno nuevo.'
+                  : 'Elegí una clase para ver quiénes están anotados, o creá una nueva.'
+              }}
             </p>
           }
         }
@@ -225,11 +294,20 @@ export class Calendario {
   protected readonly lunes = signal(this.lunesActual);
   protected readonly filtroProf = signal<number | null>(null);
   protected readonly clases = signal<ClaseResumen[]>([]);
+  protected readonly turnos = signal<ReservaAdmin[]>([]);
   protected readonly cargando = signal(false);
   protected readonly profesionales = signal<ProfesionalAdmin[]>([]);
   protected readonly servicios = signal<ServicioAdmin[]>([]);
   protected readonly seleccionId = signal<number | null>(null);
   protected readonly detalle = signal<ClaseDetalle | null>(null);
+  protected readonly turnoId = signal<string | null>(null);
+  protected readonly turno = computed(
+    () => this.turnos().find((t) => t.id === this.turnoId()) ?? null,
+  );
+  /** Sin servicios de tipo turno, el calendario habla solo de clases. */
+  protected readonly hayTurnos = computed(
+    () => this.turnos().length > 0 || this.servicios().some((s) => s.tipo === 'TURNO' && s.activo),
+  );
   protected readonly panel = signal<Panel>({ modo: 'vacio' });
   protected readonly error = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
@@ -246,13 +324,24 @@ export class Calendario {
         ...formatoDiaCorto(fecha),
         largo: formatoFechaLarga(fecha),
         esHoy: fecha === hoy,
-        clases: this.clases().filter((c) => c.fecha === fecha),
+        eventos: [
+          ...this.clases()
+            .filter((c) => c.fecha === fecha)
+            .map((c): Evento => ({ tipo: 'clase', hora: c.hora, c })),
+          ...this.turnos()
+            .filter((t) => t.clase.fecha === fecha)
+            .map((t): Evento => ({ tipo: 'turno', hora: t.clase.hora, t })),
+        ].sort((a, b) => a.hora.localeCompare(b.hora)),
       };
     });
   });
 
-  /** Para "+ Nueva clase": el día de la clase elegida, o hoy. */
-  protected readonly fechaParaNueva = computed(() => this.detalle()?.fecha ?? null);
+  protected readonly clave = (e: Evento) => (e.tipo === 'clase' ? `c${e.c.id}` : `t${e.t.id}`);
+
+  /** Para lo que se crea: el día de lo elegido, o hoy. */
+  protected readonly fechaParaNueva = computed(
+    () => this.detalle()?.fecha ?? this.turno()?.clase.fecha ?? null,
+  );
 
   constructor() {
     forkJoin({ p: this.api.profesionales(), s: this.api.servicios() }).subscribe({
@@ -283,6 +372,7 @@ export class Calendario {
 
   protected elegir(id: number): void {
     this.aviso.set(null);
+    this.turnoId.set(null);
     this.seleccionId.set(id);
     this.detalle.set(null);
     this.panel.set({ modo: 'detalle' });
@@ -294,8 +384,27 @@ export class Calendario {
     this.panel.set({ modo: 'nueva' });
   }
 
+  protected elegirTurno(t: ReservaAdmin): void {
+    this.aviso.set(null);
+    this.seleccionId.set(null);
+    this.detalle.set(null);
+    this.turnoId.set(t.id);
+    this.panel.set({ modo: 'turno' });
+  }
+
+  protected nuevoTurno(): void {
+    this.aviso.set(null);
+    this.panel.set({ modo: 'nuevo-turno' });
+  }
+
+  /** Confirmado o cancelado: un turno cancelado sale del calendario. */
+  protected turnoCambiado(mensaje: string): void {
+    this.aviso.set(mensaje);
+    this.cargarSemana();
+  }
+
   protected cerrarForm(): void {
-    this.panel.set(this.detalle() ? { modo: 'detalle' } : { modo: 'vacio' });
+    this.panel.set({ modo: this.detalle() ? 'detalle' : this.turno() ? 'turno' : 'vacio' });
   }
 
   protected guardada(mensaje: string): void {
@@ -308,18 +417,26 @@ export class Calendario {
   protected recargar(): void {
     this.cargarSemana();
     const id = this.seleccionId();
-    if (id !== null && this.panel().modo !== 'nueva') this.cargarDetalle(id);
+    const modo = this.panel().modo;
+    if (id !== null && modo !== 'nueva' && modo !== 'nuevo-turno') this.cargarDetalle(id);
   }
 
   private cargarSemana(): void {
     this.cargando.set(true);
     this.error.set(null);
     const desde = this.lunes();
-    this.api.clases(desde, sumarDias(desde, 5), this.filtroProf() ?? undefined).subscribe({
-      next: (clases) => {
+    const hasta = sumarDias(desde, 5);
+    const profesional = this.filtroProf() ?? undefined;
+    forkJoin({
+      clases: this.api.clases(desde, hasta, profesional),
+      turnos: this.api.turnos(desde, hasta, profesional),
+    }).subscribe({
+      next: ({ clases, turnos }) => {
         // Si mientras tanto se cambió de semana, se descarta.
         if (desde !== this.lunes()) return;
         this.clases.set(clases);
+        this.turnos.set(turnos);
+        if (this.panel().modo === 'turno' && !this.turno()) this.panel.set({ modo: 'vacio' });
         this.cargando.set(false);
       },
       error: (e) => {

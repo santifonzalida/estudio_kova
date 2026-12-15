@@ -24,6 +24,9 @@ export abstract class Notificador {
   ): Promise<void>;
 
   abstract claseCancelada(avisos: AvisoReserva[]): Promise<void>;
+
+  /** El estudio canceló un turno. */
+  abstract turnoCancelado(aviso: AvisoReserva): Promise<void>;
 }
 
 @Injectable()
@@ -48,6 +51,12 @@ export class LogNotificador extends Notificador {
         `  Confirmar: ${this.appUrl}/reserva/confirmar?token=${tokens.confirmacion}`,
         `  Cancelar:  ${this.appUrl}/reserva/cancelar?token=${tokens.cancelacion}`,
       ].join('\n'),
+    );
+  }
+
+  async turnoCancelado(a: AvisoReserva): Promise<void> {
+    this.logger.log(
+      `Aviso de turno cancelado a ${a.nombre} <${a.email}>: ${a.servicio} ${a.fecha} ${a.hora}`,
     );
   }
 

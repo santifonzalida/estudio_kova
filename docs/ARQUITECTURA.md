@@ -90,6 +90,8 @@ Los tres guards son globales: una ruta nueva nace protegida, y abrirla requiere 
 
 Un turno es una reserva sin clase. Los horarios libres se calculan en cada consulta ([`agenda/horarios.util.ts`](../backend/src/agenda/horarios.util.ts)) a partir de las franjas de cada profesional, menos sus bloqueos, clases y turnos vigentes. Al reservar se bloquea la agenda de la profesional y se recalcula: dos personas no pueden quedarse con el mismo horario, ni una clase pisar un turno. El detalle está en la decisión [0013](decisiones/0013-agenda-de-turnos.md).
 
+Desde el panel se puede dar un turno fuera del horario de atención y sin anticipación mínima, pero nunca sobre otro turno, una clase o un bloqueo; queda confirmado. Cambiar los horarios o agregar un bloqueo no cancela lo ya reservado: el panel avisa cuántos turnos y clases hay en ese período.
+
 ### Reservas
 
 ```mermaid
@@ -172,7 +174,7 @@ El CI corre los tres niveles en cada push.
 ## Pendientes técnicos
 
 - **Correos reales:** una implementación de `Notificador`, por ejemplo con SMTP o un proveedor transaccional.
-- **Turnos de estética:** falta el paso 2 en el sitio (diseño aprobado en [`Turno.dc.html`](diseno/Turno.dc.html)) y la gestión en el panel: horarios, bloqueos y turnos en el calendario.
+- **Turnos de estética:** falta el paso 2 en el sitio (diseño aprobado en [`Turno.dc.html`](diseno/Turno.dc.html)). La API y el panel ya están completos.
 - **Series:** editar o terminar una serie completa; hoy se edita o cancela de a una clase.
 - **Configuración editable:** los datos del estudio y los plazos se cambian hoy en el código o el `.env`.
 - **Usuarios:** edición de usuarios y recuperación de contraseña. Al cambiar roles o la contraseña, llamar a `UsersService.invalidarSesiones`.

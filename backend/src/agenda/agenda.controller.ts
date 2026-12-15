@@ -17,6 +17,7 @@ import { AgendaService } from './agenda.service';
 import {
   CrearBloqueoDto,
   GuardarHorariosDto,
+  HorariosDelDiaQuery,
   ListarBloqueosQuery,
   TurnosDisponiblesQuery,
 } from './dto/agenda.dto';
@@ -49,6 +50,12 @@ export class AgendaAdminController {
     @Body() dto: GuardarHorariosDto,
   ) {
     return this.agenda.guardarHorarios(id, dto.franjas);
+  }
+
+  @RequirePermissions(PERMISSIONS.RESERVAS_WRITE)
+  @Get('turnos/disponibles')
+  disponibles(@Query() q: HorariosDelDiaQuery) {
+    return this.agenda.disponiblesAdmin(q);
   }
 
   @RequirePermissions(PERMISSIONS.PROFESIONALES_READ)

@@ -12,6 +12,7 @@ import {
   diaSemana,
   esFechaValida,
   fechaLocal,
+  horaLocal,
   localToUtc,
   rangoDias,
   sumarDias,
@@ -20,6 +21,7 @@ import { Profesional } from '../profesionales/entities/profesional.entity';
 import {
   CrearBloqueoDto,
   FranjaDto,
+  HorariosDelDiaQuery,
   ListarBloqueosQuery,
   TurnosDisponiblesQuery,
 } from './dto/agenda.dto';
@@ -51,8 +53,12 @@ export interface BloqueoAdmin {
   id: number;
   /** null = todo el estudio. */
   profesional: { id: number; nombre: string } | null;
-  inicio: Date;
-  fin: Date;
+  desde: string;
+  /** Inclusive. */
+  hasta: string;
+  /** null = días enteros. */
+  horaDesde: string | null;
+  horaHasta: string | null;
   motivo: string | null;
 }
 
@@ -246,17 +252,46 @@ export class AgendaService {
     };
   }
 
-  /** Profesionales que se ofrecen en el sitio para un servicio. */
+  /**
+   * Horarios libres de un día para cargar un turno desde el panel: sin
+   * anticipación mínima y aunque la profesional no se muestre en el sitio.
+   */
+  async disponiblesAdmin(q: HorariosDelDiaQuery): Promise<string[]> {
+    this.validarFecha(q.fecha, 'fecha');
+    const m = this.ds.manager;
+    const servicio = await m.findOneBy(Servicio, {
+      id: q.servicioId,
+      tipo: TipoServicio.TURNO,
+    });
+    if (!servicio) throw new NotFoundException('Servicio no encontrado');
+    const profesionales = await this.candidatas(
+      m,
+      servicio.id,
+      q.profesionalId,
+      { ocultas: true },
+    );
+    const [dia] = await this.calcular(
+      m,
+      { ...servicio, anticipacionMinHoras: 0 },
+      profesionales,
+      q.fecha,
+      q.fecha,
+    );
+    return dia.horarios.map((h) => h.hora);
+  }
+
+  /** Profesionales activas que hacen un servicio (por defecto, las del sitio). */
   candidatas(
     m: EntityManager,
     servicioId: number,
     profesionalId?: number | null,
+    opts: { ocultas?: boolean } = {},
   ): Promise<Profesional[]> {
     return m.find(Profesional, {
       where: {
         id: profesionalId ?? undefined,
         activo: true,
-        mostrarEnSitio: true,
+        mostrarEnSitio: opts.ocultas ? undefined : true,
         servicios: { id: servicioId },
       },
       order: { orden: 'ASC', id: 'ASC' },
@@ -347,14 +382,19 @@ export class AgendaService {
   // ---------- Internos ----------
 
   private toBloqueo(b: Bloqueo): BloqueoAdmin {
+    const horaDesde = horaLocal(b.inicio, this.tz);
+    const horaHasta = horaLocal(b.fin, this.tz);
+    const diasEnteros = horaDesde === '00:00' && horaHasta === '00:00';
     return {
       id: b.id,
       profesional: b.profesional && {
         id: b.profesional.id,
         nombre: b.profesional.nombre,
       },
-      inicio: b.inicio,
-      fin: b.fin,
+      desde: fechaLocal(b.inicio, this.tz),
+      hasta: fechaLocal(new Date(b.fin.getTime() - 1), this.tz),
+      horaDesde: diasEnteros ? null : horaDesde,
+      horaHasta: diasEnteros ? null : horaHasta,
       motivo: b.motivo,
     };
   }

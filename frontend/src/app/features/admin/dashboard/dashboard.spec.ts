@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { AuthService } from '../../../core/auth/auth.service';
-import { boton, clase, montar, pendiente, texto } from '../testing';
+import { boton, clase, montar, pendiente, texto, turno } from '../testing';
 import { Dashboard } from './dashboard';
 
 describe('Dashboard', () => {
@@ -14,6 +14,7 @@ describe('Dashboard', () => {
       alumnosNuevosMes: 8,
       ocupacionSemanal: 78,
       clasesHoy: [clase(), clase({ id: 101, hora: '09:00', ocupados: 6, libres: 0 })],
+      turnosHoy: [turno()],
       pendientes: [pendiente()],
     });
     return r;
@@ -33,6 +34,8 @@ describe('Dashboard', () => {
     expect(t).toContain('8 nuevos este mes');
     expect(t).toContain('78%');
     expect(t).toContain('6/6');
+    expect(t).toMatch(/en 2 clases\s+y 1 turno\b/);
+    expect(t).toContain('Masaje relajante');
     expect(t).toContain('Sofía Méndez');
     expect(t).toContain('Invitado · hace 20 min');
     http.verify();

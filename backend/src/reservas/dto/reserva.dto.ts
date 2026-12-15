@@ -69,6 +69,34 @@ export class CrearTurnoDto extends DatosClienteDto {
   primeraVez?: boolean;
 }
 
+/** Turno cargado desde el panel: queda confirmado. */
+export class AgregarTurnoDto extends DatosClienteDto {
+  @IsInt()
+  servicioId: number;
+
+  @IsInt()
+  profesionalId: number;
+
+  @Matches(FECHA_REGEX, { message: 'fecha debe tener formato YYYY-MM-DD' })
+  fecha: string;
+
+  @Matches(HORA_REGEX, { message: 'hora debe tener formato HH:mm' })
+  hora: string;
+}
+
+export class ListarTurnosQuery {
+  @Matches(FECHA_REGEX, { message: 'desde debe tener formato YYYY-MM-DD' })
+  desde: string;
+
+  @Matches(FECHA_REGEX, { message: 'hasta debe tener formato YYYY-MM-DD' })
+  hasta: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  profesionalId?: number;
+}
+
 export class TokenDto {
   @IsString()
   @MinLength(20)

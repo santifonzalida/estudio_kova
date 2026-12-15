@@ -15,10 +15,17 @@ import {
   EntityManager,
   FindOptionsWhere,
   In,
+  IsNull,
   LessThanOrEqual,
+  MoreThan,
 } from 'typeorm';
 import { AgendaService } from '../agenda/agenda.service';
-import { bloquearAgenda } from '../agenda/ocupacion';
+import {
+  bloquearAgenda,
+  bloqueosDe,
+  clasesActivas,
+  turnosVigentes,
+} from '../agenda/ocupacion';
 import { Servicio, TipoServicio } from '../catalogo/entities/servicio.entity';
 import { ClasesService } from '../clases/clases.service';
 import { Clase, EstadoClase } from '../clases/entities/clase.entity';
@@ -28,14 +35,17 @@ import {
   esFechaValida,
   fechaLocal,
   horaLocal,
+  localToUtc,
   rangoDias,
 } from '../common/fecha';
 import { generarToken, hashToken } from '../common/token';
 import {
+  AgregarTurnoDto,
   CrearReservaDto,
   CrearTurnoDto,
   DatosClienteDto,
   ListarReservasQuery,
+  ListarTurnosQuery,
 } from './dto/reserva.dto';
 import {
   EstadoReserva,
@@ -83,6 +93,7 @@ export type ReservaCreada = Pick<
 
 export interface ReservaAdmin {
   id: string;
+  inicio: Date;
   estado: EstadoReserva;
   primeraVez: boolean;
   venceEn: Date;
@@ -273,6 +284,37 @@ export class ReservasService {
     return reservas.map((r) => this.toAdmin(r));
   }
 
+  /** Turnos vigentes para el calendario: confirmados y pendientes sin vencer. */
+  async listarTurnos(q: ListarTurnosQuery): Promise<ReservaAdmin[]> {
+    if (
+      !esFechaValida(q.desde) ||
+      !esFechaValida(q.hasta) ||
+      q.hasta < q.desde
+    ) {
+      throw new BadRequestException('Rango de fechas inválido');
+    }
+    const { inicio, fin } = rangoDias(q.desde, q.hasta, this.tz);
+    const base: FindOptionsWhere<Reserva> = {
+      claseId: IsNull(),
+      profesionalId: q.profesionalId,
+      inicio: Between(inicio, new Date(fin.getTime() - 1)),
+    };
+    const turnos = await this.ds.getRepository(Reserva).find({
+      where: [
+        { ...base, estado: EstadoReserva.CONFIRMADA },
+        {
+          ...base,
+          estado: EstadoReserva.PENDIENTE,
+          venceEn: MoreThan(new Date()),
+        },
+      ],
+      relations: RELACIONES,
+      order: { inicio: 'ASC', createdAt: 'ASC' },
+      take: 500,
+    });
+    return turnos.map((r) => this.toAdmin(r));
+  }
+
   /** Confirmación manual desde el dashboard. */
   async confirmarAdmin(id: string): Promise<ReservaAdmin> {
     await this.ds.transaction(async (m) => {
@@ -292,11 +334,14 @@ export class ReservasService {
     return this.admin(id);
   }
 
-  /** El admin cancela sin límite de horas (pero no clases que ya empezaron). */
+  /**
+   * El admin cancela sin límite de horas (pero no lo que ya empezó). Si es un
+   * turno, se le avisa a la persona.
+   */
   async cancelarAdmin(id: string): Promise<ReservaAdmin> {
-    await this.ds.transaction(async (m) => {
+    const avisar = await this.ds.transaction(async (m) => {
       const r = await this.bloquear(m, id);
-      if (r.estado === EstadoReserva.CANCELADA) return;
+      if (r.estado === EstadoReserva.CANCELADA) return false;
       if (!ESTADOS_ACTIVOS.includes(r.estado)) {
         throw new ConflictException('La reserva no está activa');
       }
@@ -308,7 +353,18 @@ export class ReservasService {
         canceladaEn: new Date(),
         canceladaPor: OrigenAccion.ADMIN,
       });
+      return (
+        r.claseId === null &&
+        (r.estado === EstadoReserva.CONFIRMADA || r.venceEn > new Date())
+      );
     });
+    if (avisar) {
+      await this.notificador
+        .turnoCancelado(this.aviso(await this.cargar(id)))
+        .catch((err) =>
+          this.logger.error('No se pudo avisar la cancelación', err),
+        );
+    }
     return this.admin(id);
   }
 
@@ -349,6 +405,84 @@ export class ReservasService {
         tokens: { confirmacion: generarToken(), cancelacion: generarToken() },
       }),
     );
+    return this.admin(id);
+  }
+
+  /**
+   * Turno cargado desde el panel: queda CONFIRMADO. El estudio puede darlo
+   * fuera del horario de atención y sin anticipación, pero no encima de otro
+   * turno, una clase o un bloqueo.
+   */
+  async agregarTurno(dto: AgregarTurnoDto): Promise<ReservaAdmin> {
+    if (!esFechaValida(dto.fecha)) {
+      throw new BadRequestException('fecha no es una fecha válida');
+    }
+    const ahora = new Date();
+    const inicio = localToUtc(dto.fecha, dto.hora, this.tz);
+    if (inicio <= ahora) {
+      throw new BadRequestException('No se puede cargar un turno en el pasado');
+    }
+    const id = await this.ds.transaction(async (m) => {
+      const servicio = await m.findOneBy(Servicio, {
+        id: dto.servicioId,
+        tipo: TipoServicio.TURNO,
+        activo: true,
+      });
+      if (!servicio) {
+        throw new BadRequestException('El servicio no está disponible');
+      }
+      const [profesional] = await this.agenda.candidatas(
+        m,
+        servicio.id,
+        dto.profesionalId,
+        { ocultas: true },
+      );
+      if (!profesional) {
+        throw new BadRequestException(
+          'La profesional no está activa o no realiza este servicio',
+        );
+      }
+
+      const ids = [profesional.id];
+      const fin = new Date(inicio.getTime() + servicio.duracionMin * 60_000);
+      const finConMargen = new Date(
+        fin.getTime() + servicio.margenMin * 60_000,
+      );
+      await bloquearAgenda(m, ids);
+      if (
+        (await turnosVigentes(m, ids, inicio, finConMargen)).length ||
+        (await clasesActivas(m, ids, inicio, finConMargen)).length
+      ) {
+        throw new ConflictException(
+          `${profesional.nombre} ya tiene un turno o una clase en ese horario`,
+        );
+      }
+      if ((await bloqueosDe(m, ids, inicio, finConMargen)).length) {
+        throw new ConflictException(
+          `${profesional.nombre} tiene ese horario bloqueado`,
+        );
+      }
+
+      const cliente = await this.obtenerCliente(m, dto);
+      const reserva = await m.save(
+        m.create(Reserva, {
+          claseId: null,
+          servicioId: servicio.id,
+          profesionalId: profesional.id,
+          clienteId: cliente.id,
+          inicio,
+          fin,
+          margenMin: servicio.margenMin,
+          estado: EstadoReserva.CONFIRMADA,
+          tokenConfirmacionHash: hashToken(generarToken()),
+          tokenCancelacionHash: hashToken(generarToken()),
+          venceEn: inicio,
+          confirmadaEn: ahora,
+          confirmadaPor: OrigenAccion.ADMIN,
+        }),
+      );
+      return reserva.id;
+    });
     return this.admin(id);
   }
 
@@ -663,6 +797,7 @@ export class ReservasService {
   private toAdmin(r: Reserva): ReservaAdmin {
     return {
       id: r.id,
+      inicio: r.inicio,
       estado: r.estado,
       primeraVez: r.primeraVez,
       venceEn: r.venceEn,

@@ -45,6 +45,9 @@ import { Dashboard as DatosDashboard, ReservaAdmin } from '../admin.models';
           <span class="font-display text-[32px] font-semibold">{{ d.reservasHoy }}</span>
           <span class="text-[13px] text-texto-2">
             en {{ d.clasesHoy.length }} {{ d.clasesHoy.length === 1 ? 'clase' : 'clases' }}
+            @if (d.turnosHoy.length; as n) {
+              y {{ n }} {{ n === 1 ? 'turno' : 'turnos' }}
+            }
           </span>
         </div>
         <div
@@ -124,6 +127,25 @@ import { Dashboard as DatosDashboard, ReservaAdmin } from '../admin.models';
               </li>
             }
           </ul>
+          @if (d.turnosHoy.length) {
+            <h3 class="m-0 text-[15px] font-semibold">Turnos de hoy</h3>
+            <ul class="m-0 flex list-none flex-col p-0" aria-label="Turnos de hoy">
+              @for (t of d.turnosHoy; track t.id) {
+                <li class="flex items-center gap-3.5 border-t border-gris-2 py-2.5">
+                  <span class="w-[52px] font-display text-[17px] font-semibold">{{
+                    t.clase.hora
+                  }}</span>
+                  <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span class="text-[15px] font-semibold">{{ t.clase.servicio }}</span>
+                    <span class="text-[13px] text-texto-2"
+                      >{{ t.cliente.nombre }} {{ t.cliente.apellido }} con
+                      {{ t.clase.profesional }}</span
+                    >
+                  </div>
+                </li>
+              }
+            </ul>
+          }
         </section>
 
         <section

@@ -17,7 +17,7 @@ import { ReservaAdmin, ReservasService } from '../reservas/reservas.service';
 export interface Dashboard {
   /** Hoy en el estudio (YYYY-MM-DD). */
   fecha: string;
-  /** Lugares ocupados hoy (confirmados + pendientes vigentes). */
+  /** Lugares ocupados en clases y turnos de hoy (confirmados + pendientes vigentes). */
   reservasHoy: number;
   /** Reservas pendientes vigentes (en toda la agenda). */
   sinConfirmar: number;
@@ -27,6 +27,8 @@ export interface Dashboard {
   /** Lugares ocupados / cupo de las clases de lunes a sábado; null sin clases. */
   ocupacionSemanal: number | null;
   clasesHoy: ClaseResumen[];
+  /** Turnos vigentes de hoy. */
+  turnosHoy: ReservaAdmin[];
   /** Pendientes vigentes, la clase más próxima primero. */
   pendientes: ReservaAdmin[];
 }
@@ -52,8 +54,9 @@ export class DashboardService {
     const lunes = lunesDeSemana(hoy);
     const inicioMes = localToUtc(`${hoy.slice(0, 8)}01`, '00:00', this.tz);
 
-    const [semana, pendientes, alumnos] = await Promise.all([
+    const [semana, turnosHoy, pendientes, alumnos] = await Promise.all([
       this.clases.listarAdmin({ desde: lunes, hasta: sumarDias(lunes, 5) }),
+      this.reservas.listarTurnos({ desde: hoy, hasta: hoy }),
       this.reservas.listar({ estado: EstadoReserva.PENDIENTE }),
       this.ds.query<{ activos: string; nuevos: string }[]>(
         `SELECT
@@ -78,7 +81,8 @@ export class DashboardService {
 
     return {
       fecha: hoy,
-      reservasHoy: clasesHoy.reduce((n, c) => n + c.ocupados, 0),
+      reservasHoy:
+        clasesHoy.reduce((n, c) => n + c.ocupados, 0) + turnosHoy.length,
       sinConfirmar: vigentes.length,
       alumnosActivos: Number(alumnos[0]?.activos ?? 0),
       alumnosNuevosMes: Number(alumnos[0]?.nuevos ?? 0),
@@ -86,6 +90,7 @@ export class DashboardService {
         ? Math.round((ocupadosSemana / cupoSemana) * 100)
         : null,
       clasesHoy,
+      turnosHoy,
       pendientes: vigentes.slice(0, MAX_PENDIENTES),
     };
   }
