@@ -75,30 +75,28 @@ const entero = (min: number, max: number) => [
         }
       </div>
 
-      @if (s) {
-        <p class="m-0 text-sm text-texto-2">
-          Tipo: <strong class="text-texto">{{ s.tipo === 'CLASE' ? 'Clase' : 'Turno' }}</strong>. No
-          se puede cambiar después de crear el servicio.
-        </p>
-      } @else {
-        <fieldset class="m-0 flex flex-col gap-2.5 border-0 p-0">
-          <legend class="mb-2 text-sm font-medium">Tipo</legend>
-          @for (t of tipos; track t.valor) {
-            <label class="flex items-start gap-2.5 text-sm">
-              <input
-                type="radio"
-                class="mt-0.5 size-[18px] flex-none accent-acento"
-                formControlName="tipo"
-                [value]="t.valor"
-              />
-              <span class="flex flex-col">
-                <strong class="font-medium">{{ t.label }}</strong>
-                <span class="text-[13px] text-texto-2">{{ t.ayuda }}</span>
-              </span>
-            </label>
-          }
-        </fieldset>
-      }
+      <fieldset class="m-0 flex flex-col gap-2.5 border-0 p-0">
+        <legend class="mb-2 text-sm font-medium">Tipo</legend>
+        @for (t of tipos; track t.valor) {
+          <label class="flex items-start gap-2.5 text-sm">
+            <input
+              type="radio"
+              class="mt-0.5 size-[18px] flex-none accent-acento"
+              formControlName="tipo"
+              [value]="t.valor"
+            />
+            <span class="flex flex-col">
+              <strong class="font-medium">{{ t.label }}</strong>
+              <span class="text-[13px] text-texto-2">{{ t.ayuda }}</span>
+            </span>
+          </label>
+        }
+        @if (s) {
+          <span class="text-[13px] text-texto-2"
+            >Para cambiarlo, el servicio no puede tener clases ni turnos por venir.</span
+          >
+        }
+      </fieldset>
 
       <div class="flex flex-col gap-1.5">
         <label for="s-duracion" class="text-sm font-medium">Duración (minutos)</label>
@@ -408,7 +406,10 @@ export class FormServicio {
     this.guardando.set(true);
     this.error.set(null);
     const op = actual
-      ? this.api.editarServicio(actual.id, datos)
+      ? this.api.editarServicio(actual.id, {
+          ...datos,
+          ...(v.tipo !== actual.tipo && { tipo: v.tipo }),
+        })
       : this.api.crearServicio({ ...datos, tipo: v.tipo });
     op.subscribe({
       next: (s) => {
