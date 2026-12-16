@@ -203,13 +203,12 @@ describe('Servicios y categorías (integración HTTP)', () => {
       expect(ids(vacio.body)).toEqual([]);
     });
 
-    it('rechaza cambiar el tipo, repetir el nombre o dejarlo en null', async () => {
+    it('rechaza repetir el nombre o dejarlo en null', async () => {
       await crear();
       const s = await crear({ nombre: 'Stretching' });
       const patch = (body: Record<string, unknown>) =>
         api('patch', `admin/servicios/${s.id}`, body);
 
-      await patch({ tipo: 'TURNO' }).expect(400);
       await patch({ nombre: 'yoga' }).expect(409);
       await patch({ nombre: null }).expect(400);
       await patch({}).expect(200);
@@ -246,6 +245,50 @@ describe('Servicios y categorías (integración HTTP)', () => {
     it('la clase toma la duración del servicio', async () => {
       const { creadas } = await escenario();
       expect(creadas[0].duracionMin).toBe(75);
+    });
+
+    it('el tipo solo cambia sin clases por venir, y frena la serie', async () => {
+      const { s, creadas } = await escenario();
+      const aTurno = () =>
+        api('patch', `admin/servicios/${s.id}`, { tipo: 'TURNO' });
+
+      const res = await aTurno().expect(409);
+      expect(res.body.message).toContain(
+        `las clases programadas de este servicio (${creadas.length})`,
+      );
+
+      for (const c of creadas) await reservas.cancelarClase(c.id);
+      expect((await aTurno().expect(200)).body.tipo).toBe('TURNO');
+
+      // Aunque falte generar semanas, ya no se crean clases.
+      await ds.query(`UPDATE series_clase SET generada_hasta = NULL`);
+      const repo = ds.getRepository(Clase);
+      await repo.delete(creadas[creadas.length - 1].id);
+      await clases.extenderSeries();
+      expect(await repo.countBy({ estado: EstadoClase.ACTIVA })).toBe(0);
+    });
+
+    it('un turno reservado también frena el cambio de tipo', async () => {
+      const ana = await profesional('Ana');
+      const s = await crear({ tipo: 'TURNO', profesionalIds: [ana.id] });
+      const turno = await reservas.agregarTurno({
+        servicioId: s.id,
+        profesionalId: ana.id,
+        fecha: fecha(3),
+        hora: '10:00',
+        nombre: 'Persona',
+        apellido: 'Prueba',
+        email: 'persona@test.com',
+        telefono: '1122334455',
+      });
+      const aClase = () =>
+        api('patch', `admin/servicios/${s.id}`, { tipo: 'CLASE' });
+
+      const res = await aClase().expect(409);
+      expect(res.body.message).toContain('los turnos reservados');
+
+      await reservas.cancelarAdmin(turno.id);
+      expect((await aClase().expect(200)).body.tipo).toBe('CLASE');
     });
 
     it('informa qué sigue en pie', async () => {

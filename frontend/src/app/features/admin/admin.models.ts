@@ -94,7 +94,7 @@ export interface ServicioAdmin {
 export interface ServicioForm {
   categoriaId: number;
   nombre: string;
-  /** Solo al crear: después no se puede cambiar. */
+  /** Al editar, solo si cambia: no se puede con clases o turnos por venir. */
   tipo?: TipoServicio;
   duracionMin: number;
   precioEfectivo: number | null;

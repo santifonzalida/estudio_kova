@@ -216,12 +216,8 @@ export class CatalogoService {
     if (dto.categoriaId !== undefined) {
       await this.validarCategoria(dto.categoriaId);
     }
-    if (dto.tipo !== undefined && dto.tipo !== servicio.tipo) {
-      // Cambiar el tipo rompería las clases o turnos ya creados.
-      throw new BadRequestException(
-        'No se puede cambiar el tipo de un servicio',
-      );
-    }
+    const cambiaTipo = dto.tipo !== undefined && dto.tipo !== servicio.tipo;
+    if (cambiaTipo) await this.exigirSinAgenda(servicio);
     const { profesionalIds, ...datos } = dto;
     if (
       datos.orden === undefined &&
@@ -238,6 +234,14 @@ export class CatalogoService {
           // Se actualizan solo las columnas, sin pisar las relaciones cargadas.
           if (Object.values(datos).some((v) => v !== undefined)) {
             await m.update(Servicio, id, datos);
+          }
+          if (cambiaTipo) {
+            // Si no, una serie con sus clases canceladas seguiría generando.
+            await m.update(
+              SerieClase,
+              { servicioId: id, activa: true },
+              { activa: false },
+            );
           }
           if (profesionalIds) {
             await this.asignarProfesionales(
@@ -298,6 +302,26 @@ export class CatalogoService {
       ultimaClase: clases?.ultima ? fechaLocal(clases.ultima, this.tz) : null,
       seriesActivas,
     };
+  }
+
+  /**
+   * El tipo solo cambia si no queda nada por venir: una clase no puede ser de
+   * un servicio de turnos, ni al revés. Lo pasado no molesta, porque cada
+   * reserva sabe si fue de una clase o un turno.
+   */
+  private async exigirSinAgenda(s: Servicio): Promise<void> {
+    const { clasesFuturas, reservasActivas } = await this.impactoDesactivar(
+      s.id,
+    );
+    if (clasesFuturas || reservasActivas) {
+      throw new ConflictException(
+        `Para cambiar el tipo, primero cancelá desde el calendario ${
+          s.tipo === TipoServicio.CLASE
+            ? 'las clases programadas'
+            : 'los turnos reservados'
+        } de este servicio (${clasesFuturas || reservasActivas})`,
+      );
+    }
   }
 
   private async siguienteOrden(categoriaId: number): Promise<number> {

@@ -96,11 +96,10 @@ describe('Servicios', () => {
     expect(document.activeElement?.id).toBe('s-nombre');
   });
 
-  it('edita sin mandar el tipo y muestra el error del servidor', async () => {
+  it('edita sin mandar el tipo si no cambió, y muestra el error del servidor', async () => {
     const { fixture, http } = await setup();
     porLabel(fixture, 'Editar Clase de Pilates').click();
     await fixture.whenStable();
-    expect(el(fixture).querySelector('input[type=radio]')).toBeNull();
     expect(el(fixture).querySelector<HTMLInputElement>('#s-duracion')!.value).toBe('50');
     escribir(fixture, '#s-nombre', 'Reformer');
     enviar(fixture);
@@ -112,6 +111,29 @@ describe('Servicios', () => {
     req.flush({ message: 'Ya existe un servicio' }, { status: 409, statusText: 'Conflict' });
     await fixture.whenStable();
     expect(texto(fixture)).toContain('Ya existe un servicio');
+  });
+
+  it('permite corregir el tipo', async () => {
+    const { fixture, http } = await setup();
+    porLabel(fixture, 'Editar Clase de Pilates').click();
+    await fixture.whenStable();
+    const [clase, turno] = el(fixture).querySelectorAll<HTMLInputElement>('input[type=radio]');
+    expect(clase!.checked).toBe(true);
+    turno!.click();
+    await fixture.whenStable();
+    escribir(fixture, '#s-margen', '10');
+    enviar(fixture);
+
+    const req = http.expectOne({ method: 'PATCH', url: '/api/admin/servicios/1' });
+    expect(req.request.body).toMatchObject({
+      tipo: 'TURNO',
+      margenMin: 10,
+      anticipacionMinHoras: 2,
+    });
+    const message = 'Para cambiar el tipo, primero cancelá las clases';
+    req.flush({ message }, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+    expect(texto(fixture)).toContain(message);
   });
 
   describe('desactivar', () => {
