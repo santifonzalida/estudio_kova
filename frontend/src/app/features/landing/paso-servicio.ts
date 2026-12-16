@@ -253,8 +253,8 @@ export class PasoServicio {
 
   protected readonly busqueda = signal('');
   protected readonly pestania = signal<Pestania>('todos');
-  /** Categorías abiertas en "Todos". null = todavía no se tocó: se abre la de clases. */
-  private readonly abiertasManual = signal<number[] | null>(null);
+  /** Categorías abiertas en "Todos": empiezan todas cerradas, para ver la lista completa. */
+  private readonly abiertas = signal<number[]>([]);
   protected readonly detalle = signal<Servicio | null>(null);
 
   private readonly botonCerrar = viewChild<ElementRef<HTMLButtonElement>>('cerrar');
@@ -272,14 +272,6 @@ export class PasoServicio {
     { id: 'todos' as Pestania, label: 'Todos' },
     ...this.categorias().map((c) => ({ id: c.id as Pestania, label: c.nombre.toUpperCase() })),
   ]);
-
-  private readonly abiertas = computed(() => {
-    const manual = this.abiertasManual();
-    if (manual) return manual;
-    const cats = this.categorias();
-    const conClases = cats.filter((c) => c.servicios.some((s) => s.tipo === 'CLASE'));
-    return (conClases.length ? conClases : cats.slice(0, 1)).map((c) => c.id);
-  });
 
   protected readonly grupos = computed(() => {
     const q = normalizar(this.busqueda());
@@ -309,10 +301,7 @@ export class PasoServicio {
   protected alternar(id: number): void {
     // Con una categoría elegida o con búsqueda, el acordeón queda siempre abierto.
     if (this.pestania() !== 'todos' || this.busqueda().trim()) return;
-    const actuales = this.abiertas();
-    this.abiertasManual.set(
-      actuales.includes(id) ? actuales.filter((x) => x !== id) : [...actuales, id],
-    );
+    this.abiertas.update((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
   }
 
   protected abrirDetalle(s: Servicio): void {

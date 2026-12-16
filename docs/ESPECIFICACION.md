@@ -39,7 +39,7 @@ Una barra con **1 Servicio → 2 Horario → 3 Mis datos**. El paso actual se ma
 ### Paso 1: Servicio
 
 - **Columna izquierda:** buscador “¿Qué servicio buscás?” y lista de categorías: Todos, Pilates, Spa & masajes, Faciales, Nails, Cejas y pestañas, Depilación definitiva.
-- **Columna derecha:** cada categoría es un bloque desplegable que se abre con + y se cierra con ×. Pilates viene abierto por defecto. Elegir una categoría a la izquierda muestra solo ese bloque, abierto.
+- **Columna derecha:** cada categoría es un bloque desplegable que se abre con + y se cierra con ×. Todas vienen cerradas, para ver la lista completa de un vistazo. Elegir una categoría a la izquierda muestra solo ese bloque, abierto.
 - **Tarjeta de servicio:** nombre, duración, precio en efectivo con su etiqueta, precio por transferencia, descripción cortada en 2 líneas, enlace “más información”, recuadro opcional “Este servicio incluye” y botón principal.
 - **Pilates tiene una sola tarjeta**, “Clase de Pilates” (50 min), porque no hay niveles ni tipos distintos. Su botón dice “Conocer días y horarios disponibles”; en los demás servicios dice “Agendar servicio”.
 - **Detalle del servicio:** “más información” abre una ventana con categoría, nombre, duración, los dos precios, descripción completa, qué incluye, quiénes lo realizan y el mismo botón principal.

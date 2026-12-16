@@ -79,19 +79,27 @@ describe('Landing', () => {
 
   afterEach(() => http.verify());
 
-  it('muestra el catálogo con Pilates abierto y precio o "a consultar"', async () => {
+  it('muestra las categorías cerradas y, al abrir una, sus servicios completos', async () => {
     const f = await setup();
-    const texto = el(f).textContent!;
-    expect(texto).toContain('Clase de Pilates');
-    expect(texto).toContain('Conocer días y horarios disponibles');
-    expect(texto).toContain('Lucía Ferreyra');
-    // Spa está cerrado por defecto: su servicio no se ve.
-    expect(texto).not.toContain('Masaje relajante');
+    expect(boton(f, 'Pilates').getAttribute('aria-expanded')).toBe('false');
+    expect(boton(f, 'Spa & masajes').getAttribute('aria-expanded')).toBe('false');
+    expect(el(f).querySelector('article')).toBeNull();
+
+    boton(f, 'Pilates').click();
+    await f.whenStable();
+    expect(el(f).textContent).toContain('Clase de Pilates');
+    expect(el(f).textContent).toContain('Grupos reducidos.');
+    expect(el(f).textContent).toContain('Conocer días y horarios disponibles');
+    expect(el(f).textContent).not.toContain('Masaje relajante');
 
     boton(f, 'Spa & masajes').click();
     await f.whenStable();
     expect(el(f).textContent).toContain('Masaje relajante');
     expect(el(f).textContent).toContain('Precio a consultar');
+
+    boton(f, 'Pilates').click();
+    await f.whenStable();
+    expect(el(f).textContent).not.toContain('Clase de Pilates');
   });
 
   it('el buscador filtra sin importar tildes', async () => {
@@ -108,6 +116,8 @@ describe('Landing', () => {
 
   it('reserva una clase de punta a punta', async () => {
     const f = await setup();
+    boton(f, 'Pilates').click();
+    await f.whenStable();
     boton(f, 'Conocer días y horarios disponibles').click();
     await f.whenStable();
 
@@ -174,6 +184,8 @@ describe('Landing', () => {
 
   it('muestra el error si la clase se completó mientras tanto', async () => {
     const f = await setup();
+    boton(f, 'Pilates').click();
+    await f.whenStable();
     boton(f, 'Conocer días y horarios disponibles').click();
     await f.whenStable();
     http.expectOne((r) => r.url === '/api/public/clases').flush([clase(102, '10:00', 1)]);
@@ -344,6 +356,8 @@ describe('Landing', () => {
 
   it('abre y cierra el detalle del servicio', async () => {
     const f = await setup();
+    boton(f, 'Pilates').click();
+    await f.whenStable();
     boton(f, 'más información').click();
     await f.whenStable();
     const dialogo = el(f).querySelector('[role=dialog]')!;
