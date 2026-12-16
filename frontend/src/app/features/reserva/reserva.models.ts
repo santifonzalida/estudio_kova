@@ -40,6 +40,29 @@ export interface ClaseDisponible {
   profesional: { id: number; nombre: string };
 }
 
+/** Horarios libres de un servicio TURNO. */
+export interface TurnosDisponibles {
+  duracionMin: number;
+  profesionales: { id: number; nombre: string }[];
+  /** Todos los días del período, también los que no tienen lugar. */
+  dias: { fecha: string; horarios: HorarioDisponible[] }[];
+}
+
+export interface HorarioDisponible {
+  hora: string;
+  /** Quiénes pueden atender; la primera es la que se asigna sin preferencia. */
+  profesionalIds: number[];
+}
+
+export interface TurnoElegido {
+  /** null = "Sin preferencia": la asigna el servidor al reservar. */
+  preferencia: number | null;
+  profesional: { nombre: string };
+  fecha: string;
+  hora: string;
+  horaFin: string;
+}
+
 export interface DatosReservaForm {
   nombre: string;
   apellido: string;

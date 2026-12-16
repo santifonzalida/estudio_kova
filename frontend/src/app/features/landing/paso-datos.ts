@@ -24,7 +24,8 @@ export const FORM_RESERVA_ID = 'form-reserva';
       <div class="flex flex-col gap-1.5">
         <h2 class="m-0 font-display text-[30px] font-semibold">Tus datos</h2>
         <p class="m-0 text-[15px] text-texto-2">
-          Reservás como invitado. Te enviamos un correo para confirmar tu lugar.
+          Reservás como invitado. Te enviamos un correo para confirmar
+          {{ esTurno() ? 'tu turno' : 'tu lugar' }}.
         </p>
       </div>
 
@@ -95,7 +96,7 @@ export const FORM_RESERVA_ID = 'form-reserva';
 
       <label class="flex items-center gap-2.5 text-sm text-texto-3">
         <input type="checkbox" formControlName="primeraVez" class="size-[18px] accent-acento" />
-        Es mi primera clase en el estudio
+        {{ esTurno() ? 'Es mi primera vez en el estudio' : 'Es mi primera clase en el estudio' }}
       </label>
 
       @if (error(); as e) {
@@ -105,8 +106,8 @@ export const FORM_RESERVA_ID = 'form-reserva';
       }
 
       <p class="m-0 text-[13px] leading-normal text-texto-2">
-        Tu lugar queda <strong>pendiente</strong> hasta que lo confirmes desde el correo. Si no lo
-        confirmás a tiempo, se libera para otra persona.
+        {{ esTurno() ? 'Tu turno' : 'Tu lugar' }} queda <strong>pendiente</strong> hasta que lo
+        confirmes desde el correo. Si no lo confirmás a tiempo, se libera para otra persona.
       </p>
     </form>
   `,
@@ -114,6 +115,7 @@ export const FORM_RESERVA_ID = 'form-reserva';
 export class PasoDatos implements OnInit {
   /** Lo que ya había escrito, si volvió a cambiar el horario. */
   readonly inicial = input<DatosReservaForm | null>(null);
+  readonly esTurno = input(false);
   readonly error = input<string | null>(null);
   /** Cada cambio del formulario, para conservarlo al volver al paso 2. */
   readonly borrador = output<DatosReservaForm>();

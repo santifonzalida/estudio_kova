@@ -54,7 +54,7 @@ Para **Pilates**:
 3. Tira de días (6 días hábiles hacia adelante).
 4. Lista de todas las clases del día: hora, duración, profesional y lugares libres. Las completas aparecen atenuadas y no se pueden elegir.
 
-Para **servicios de estética** el paso muestra un recuadro “a diseñar”: ahí irá la elección de profesional, día y hora libre.
+Para **servicios de estética** se elige profesional (o “Sin preferencia”), día y hora, y se muestran solo los horarios libres de los próximos 30 días (`diseno/Turno.dc.html`).
 
 ### Paso 3: Mis datos
 

@@ -1,7 +1,16 @@
 import { Component, computed, input, output } from '@angular/core';
 import { formatoDuracion, formatoFechaLarga, formatoPrecio } from '../../core/formato';
-import { ClaseDisponible, Servicio } from '../reserva/reserva.models';
+import { Servicio } from '../reserva/reserva.models';
 import { FORM_RESERVA_ID } from './paso-datos';
+
+/** Clase o turno elegido. */
+export interface Eleccion {
+  fecha: string;
+  hora: string;
+  /** Solo turnos. */
+  horaFin?: string;
+  profesional: { nombre: string };
+}
 
 /** Columna "Tu reserva": se completa a medida que se elige. */
 @Component({
@@ -23,13 +32,18 @@ import { FORM_RESERVA_ID } from './paso-datos';
         <dt class="text-texto-2">Día</dt>
         <dd class="m-0 font-medium">{{ dia() }}</dd>
         <dt class="text-texto-2">Horario</dt>
-        <dd class="m-0 font-medium">{{ clase() ? clase()!.hora + ' hs' : '—' }}</dd>
+        <dd class="m-0 font-medium">{{ horario() }}</dd>
         <dt class="text-texto-2">Profesional</dt>
-        <dd class="m-0 font-medium">{{ clase()?.profesional?.nombre ?? '—' }}</dd>
+        <dd class="m-0 font-medium">{{ eleccion()?.profesional?.nombre ?? '—' }}</dd>
       </dl>
       @if (paso() === 2) {
-        <button type="button" class="btn-primario" [disabled]="!clase()" (click)="continuar.emit()">
-          Continuar
+        <button
+          type="button"
+          class="btn-primario"
+          [disabled]="!eleccion()"
+          (click)="continuar.emit()"
+        >
+          {{ eleccion() ? 'Continuar' : 'Elegí un horario' }}
         </button>
       } @else if (paso() === 3) {
         <button type="submit" class="btn-primario" [attr.form]="formId" [disabled]="enviando()">
@@ -41,7 +55,7 @@ import { FORM_RESERVA_ID } from './paso-datos';
 })
 export class ResumenReserva {
   readonly servicio = input.required<Servicio>();
-  readonly clase = input<ClaseDisponible | null>(null);
+  readonly eleccion = input<Eleccion | null>(null);
   /** 2 o 3 muestran el botón; otro valor lo oculta (reserva enviada). */
   readonly paso = input.required<number>();
   readonly enviando = input(false);
@@ -56,7 +70,12 @@ export class ResumenReserva {
   });
 
   protected readonly dia = computed(() => {
-    const c = this.clase();
-    return c ? formatoFechaLarga(c.fecha) : '—';
+    const e = this.eleccion();
+    return e ? formatoFechaLarga(e.fecha) : '—';
+  });
+  protected readonly horario = computed(() => {
+    const e = this.eleccion();
+    if (!e) return '—';
+    return e.horaFin ? `${e.hora} a ${e.horaFin} hs` : `${e.hora} hs`;
   });
 }

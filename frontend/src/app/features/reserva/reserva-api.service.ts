@@ -8,6 +8,8 @@ import {
   DatosReservaForm,
   Profesional,
   ReservaCreada,
+  TurnoElegido,
+  TurnosDisponibles,
 } from './reserva.models';
 
 const API = '/api/public';
@@ -33,6 +35,26 @@ export class ReservaApi {
 
   reservar(claseId: number, datos: DatosReservaForm): Observable<ReservaCreada> {
     return this.http.post<ReservaCreada>(`${API}/reservas`, { claseId, ...datos });
+  }
+
+  /** Todo el período que se puede reservar. */
+  turnos(servicioId: number): Observable<TurnosDisponibles> {
+    return this.http.get<TurnosDisponibles>(`${API}/turnos`, { params: { servicioId } });
+  }
+
+  reservarTurno(
+    servicioId: number,
+    turno: TurnoElegido,
+    datos: DatosReservaForm,
+  ): Observable<ReservaCreada> {
+    const { preferencia, fecha, hora } = turno;
+    return this.http.post<ReservaCreada>(`${API}/reservas/turnos`, {
+      servicioId,
+      profesionalId: preferencia,
+      fecha,
+      hora,
+      ...datos,
+    });
   }
 
   confirmar(token: string): Observable<DatosReserva> {

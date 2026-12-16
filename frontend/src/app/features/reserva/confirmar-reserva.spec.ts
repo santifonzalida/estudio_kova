@@ -54,7 +54,7 @@ describe('ConfirmarReserva', () => {
     [410, 'La reserva venció'],
     [409, 'La reserva fue cancelada'],
     [404, 'El enlace no es válido'],
-    [500, 'No pudimos confirmar tu lugar'],
+    [500, 'No pudimos confirmar tu reserva'],
   ])('con %i muestra "%s"', async (status, titulo) => {
     const f = setup();
     http

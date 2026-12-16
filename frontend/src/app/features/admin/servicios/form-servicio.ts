@@ -303,7 +303,7 @@ export class FormServicio {
     {
       valor: 'TURNO',
       label: 'Turno',
-      ayuda: 'Una persona con una profesional. Por ahora no se reserva online.',
+      ayuda: 'Una persona con una profesional. Se reserva online según sus horarios.',
     },
   ];
 

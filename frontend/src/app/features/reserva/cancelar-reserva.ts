@@ -28,16 +28,16 @@ type Estado =
         @case ('preguntar') {
           <h1 class="m-0 font-display text-[28px] font-semibold">¿Cancelar tu reserva?</h1>
           <p class="m-0 text-base leading-[1.55] text-texto-3">
-            Si cancelás, el lugar queda libre para otra persona. Esta acción no se puede deshacer.
+            Si cancelás, tu horario queda libre para otra persona. Esta acción no se puede deshacer.
           </p>
           <div class="flex flex-wrap justify-center gap-3">
-            <a routerLink="/" class="btn-secundario no-underline">No, mantener mi lugar</a>
+            <a routerLink="/" class="btn-secundario no-underline">No, mantener mi reserva</a>
             <button
               type="button"
               class="btn-primario bg-peligro hover:bg-[#82271a]"
               (click)="cancelar()"
             >
-              Sí, cancelar mi lugar
+              Sí, cancelar mi reserva
             </button>
           </div>
         }
@@ -53,11 +53,11 @@ type Estado =
               Listo, {{ r.cliente.nombre }}
             </h1>
             <p class="m-0 text-base leading-[1.55] text-texto-3">
-              Cancelamos tu lugar en <strong>{{ r.servicio }}</strong> del {{ dia() }} a las
+              Cancelamos tu reserva de <strong>{{ r.servicio }}</strong> del {{ dia() }} a las
               {{ r.hora }} hs.
             </p>
             <a routerLink="/" class="btn-primario no-underline hover:text-white"
-              >Reservar otra clase</a
+              >Hacer otra reserva</a
             >
           }
         }

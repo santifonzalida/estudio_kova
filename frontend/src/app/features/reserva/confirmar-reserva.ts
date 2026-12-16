@@ -28,7 +28,7 @@ type Estado =
     <app-marco-reserva>
       @switch (estado().tipo) {
         @case ('cargando') {
-          <p class="m-0 py-6 text-texto-2" role="status">Confirmando tu lugar…</p>
+          <p class="m-0 py-6 text-texto-2" role="status">Confirmando tu reserva…</p>
         }
         @case ('ok') {
           @if (reserva(); as r) {
@@ -55,7 +55,8 @@ type Estado =
               ¡Te esperamos, {{ r.cliente.nombre }}!
             </h1>
             <p class="m-0 text-base leading-[1.55] text-texto-3">
-              Tu lugar en <strong>{{ r.servicio }}</strong> con {{ r.profesional }} está confirmado.
+              Tu reserva de <strong>{{ r.servicio }}</strong> con {{ r.profesional }} está
+              confirmada.
             </p>
             <dl
               class="m-0 flex w-full flex-wrap justify-between gap-3 rounded-[14px] border border-borde px-5 py-4 text-left"
@@ -84,7 +85,7 @@ type Estado =
                 Agregar al calendario
               </button>
               <a routerLink="/" class="btn-primario no-underline hover:text-white"
-                >Reservar otra clase</a
+                >Hacer otra reserva</a
               >
             </div>
           }
@@ -92,7 +93,7 @@ type Estado =
         @case ('vencida') {
           <h1 class="m-0 font-display text-[28px] font-semibold">La reserva venció</h1>
           <p class="m-0 text-base leading-[1.55] text-texto-3">
-            No se confirmó a tiempo y el lugar se liberó. Podés hacer una nueva reserva.
+            No se confirmó a tiempo y el horario se liberó. Podés hacer una nueva reserva.
           </p>
           <a routerLink="/" class="btn-primario no-underline hover:text-white"
             >Hacer una nueva reserva</a
@@ -115,7 +116,9 @@ type Estado =
           <a routerLink="/" class="btn-secundario no-underline">Ir al inicio</a>
         }
         @case ('error') {
-          <h1 class="m-0 font-display text-[28px] font-semibold">No pudimos confirmar tu lugar</h1>
+          <h1 class="m-0 font-display text-[28px] font-semibold">
+            No pudimos confirmar tu reserva
+          </h1>
           <p class="m-0 text-base leading-[1.55] text-texto-3" role="alert">{{ mensajeError() }}</p>
           <button type="button" class="btn-primario" (click)="confirmar()">Reintentar</button>
         }
@@ -184,7 +187,7 @@ export class ConfirmarReserva {
         lugar: `${ESTUDIO.direccion}, ${ESTUDIO.ciudad}`,
         descripcion: `Con ${r.profesional}.${r.sala ? ` Sala: ${r.sala}.` : ''}`,
       },
-      'clase.ics',
+      'reserva.ics',
     );
   }
 }

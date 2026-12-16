@@ -40,7 +40,7 @@ erDiagram
   users ||--o{ refresh_tokens : ""
 ```
 
-- **`servicios.tipo`:** `CLASE` (Pilates: horario fijo y cupo para varias personas) o `TURNO` (estética: una persona con una profesional). La API permite reservar ambos; el sitio, por ahora, solo `CLASE`.
+- **`servicios.tipo`:** `CLASE` (Pilates: horario fijo y cupo para varias personas) o `TURNO` (estética: una persona con una profesional). En el sitio, el paso 2 de la reserva cambia según el tipo.
 - **`servicios`:** el nombre no se repite dentro de una categoría, sin distinguir mayúsculas. No se borran: se desactivan, y sus clases y reservas se mantienen ([0012](decisiones/0012-desactivar-servicios-sin-cancelar.md)).
 - **`series_clase`:** una clase que se repite todas las semanas, con su día, hora y vigencia. No se reserva directamente: genera filas en `clases`, que es lo que se reserva.
 - **`horarios_profesional` y `bloqueos`:** cuándo atiende turnos cada profesional y los períodos en que no (un bloqueo sin profesional vale para todo el estudio). No condicionan las clases.
@@ -174,7 +174,6 @@ El CI corre los tres niveles en cada push.
 ## Pendientes técnicos
 
 - **Correos reales:** una implementación de `Notificador`, por ejemplo con SMTP o un proveedor transaccional.
-- **Turnos de estética:** falta el paso 2 en el sitio (diseño aprobado en [`Turno.dc.html`](diseno/Turno.dc.html)). La API y el panel ya están completos.
 - **Series:** editar o terminar una serie completa; hoy se edita o cancela de a una clase.
 - **Configuración editable:** los datos del estudio y los plazos se cambian hoy en el código o el `.env`.
 - **Usuarios:** edición de usuarios y recuperación de contraseña. Al cambiar roles o la contraseña, llamar a `UsersService.invalidarSesiones`.

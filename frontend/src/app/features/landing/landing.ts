@@ -9,12 +9,14 @@ import {
   Profesional,
   ReservaCreada,
   Servicio,
+  TurnoElegido,
 } from '../reserva/reserva.models';
 import { EncabezadoEstudio } from './encabezado-estudio';
 import { IndicadorPasos } from './indicador-pasos';
 import { PasoDatos } from './paso-datos';
 import { PasoHorario } from './paso-horario';
 import { PasoServicio } from './paso-servicio';
+import { PasoTurno } from './paso-turno';
 import { ResumenReserva } from './resumen-reserva';
 
 /** Página pública: datos del estudio y reserva en 3 pasos (docs/diseno/Landing.dc.html). */
@@ -25,6 +27,7 @@ import { ResumenReserva } from './resumen-reserva';
     IndicadorPasos,
     PasoServicio,
     PasoHorario,
+    PasoTurno,
     PasoDatos,
     ResumenReserva,
   ],
@@ -86,11 +89,13 @@ import { ResumenReserva } from './resumen-reserva';
                   </span>
                   <h2 class="m-0 font-display text-[28px] font-semibold">Revisá tu correo</h2>
                   <p class="m-0 text-base leading-[1.55] text-texto-3">
-                    Te enviamos un enlace a <strong>{{ r.email }}</strong> para confirmar tu lugar.
+                    Te enviamos un enlace a <strong>{{ r.email }}</strong> para confirmar
+                    {{ esTurno() ? 'tu turno' : 'tu lugar' }}.
                   </p>
                   <p class="m-0 text-[15px] leading-[1.55] text-texto-2">
                     Tenés tiempo hasta el <strong class="text-texto">{{ vence() }}</strong>. Si no
-                    lo confirmás, el lugar se libera para otra persona.
+                    lo confirmás, {{ esTurno() ? 'el horario' : 'el lugar' }} se libera para otra
+                    persona.
                   </p>
                   <button
                     type="button"
@@ -100,6 +105,13 @@ import { ResumenReserva } from './resumen-reserva';
                     Hacer otra reserva
                   </button>
                 </div>
+              } @else if (paso() === 2 && esTurno()) {
+                <app-paso-turno
+                  [servicio]="s"
+                  [elegido]="turno()"
+                  (elegir)="turno.set($event)"
+                  (volver)="irAPaso(1)"
+                />
               } @else if (paso() === 2) {
                 <app-paso-horario
                   [servicio]="s"
@@ -110,6 +122,7 @@ import { ResumenReserva } from './resumen-reserva';
               } @else {
                 <app-paso-datos
                   [inicial]="borrador()"
+                  [esTurno]="esTurno()"
                   [error]="errorReserva()"
                   (borrador)="borrador.set($event)"
                   (enviar)="reservar($event)"
@@ -120,7 +133,7 @@ import { ResumenReserva } from './resumen-reserva';
             <app-resumen-reserva
               class="block min-w-0 flex-[1_1_320px] lg:sticky lg:top-6"
               [servicio]="s"
-              [clase]="clase()"
+              [eleccion]="clase() ?? turno()"
               [paso]="enviada() ? 0 : paso()"
               [enviando]="enviando()"
               (continuar)="irAPaso(3)"
@@ -142,6 +155,8 @@ export class Landing {
   protected readonly paso = signal<1 | 2 | 3>(1);
   protected readonly servicio = signal<Servicio | null>(null);
   protected readonly clase = signal<ClaseDisponible | null>(null);
+  protected readonly turno = signal<TurnoElegido | null>(null);
+  protected readonly esTurno = computed(() => this.servicio()?.tipo === 'TURNO');
   protected readonly borrador = signal<DatosReservaForm | null>(null);
   protected readonly enviando = signal(false);
   protected readonly errorReserva = signal<string | null>(null);
@@ -172,6 +187,7 @@ export class Landing {
   protected elegirServicio(s: Servicio): void {
     this.servicio.set(s);
     this.clase.set(null);
+    this.turno.set(null);
     this.irAPaso(2);
   }
 
@@ -181,18 +197,27 @@ export class Landing {
   }
 
   protected irAPaso(paso: 1 | 2 | 3): void {
-    if (paso === 1) this.clase.set(null);
+    if (paso === 1) {
+      this.clase.set(null);
+      this.turno.set(null);
+    }
     this.paso.set(paso);
     this.mostrarPasos();
   }
 
   protected reservar(datos: DatosReservaForm): void {
     const clase = this.clase();
-    if (!clase || this.enviando()) return;
+    const turno = this.turno();
+    const pedido = turno
+      ? this.api.reservarTurno(this.servicio()!.id, turno, datos)
+      : clase && this.api.reservar(clase.id, datos);
+    if (!pedido || this.enviando()) return;
     this.enviando.set(true);
     this.errorReserva.set(null);
-    this.api.reservar(clase.id, datos).subscribe({
+    pedido.subscribe({
       next: (r) => {
+        // Sin preferencia, quién atiende se decide recién al reservar.
+        if (turno) this.turno.set({ ...turno, profesional: { nombre: r.profesional } });
         this.enviando.set(false);
         this.enviada.set(r);
         this.borrador.set(null);
