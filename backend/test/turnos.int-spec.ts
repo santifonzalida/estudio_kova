@@ -361,7 +361,7 @@ describe('Turnos (integración con Postgres)', () => {
       ).toEqual([]);
     });
 
-    it('el dashboard suma los turnos de hoy', async () => {
+    it('el resumen de turnos cuenta los de hoy y no los mezcla con clases', async () => {
       const cliente = await ds.query(
         `INSERT INTO clientes (email, nombre, apellido, telefono)
          VALUES ('hoy@test.com', 'Hoy', 'Prueba', '1122334455') RETURNING id`,
@@ -378,9 +378,13 @@ describe('Turnos (integración con Postgres)', () => {
         tokenCancelacionHash: 'b',
         venceEn: inicio,
       });
-      const d = await app.get(DashboardService).resumen();
-      expect(d.reservasHoy).toBe(1);
+      const d = await app.get(DashboardService).turnos();
       expect(d.turnosHoy).toHaveLength(1);
+      expect(d.profesionalesHoy).toBe(1);
+      expect(d.turnosSemana).toBeGreaterThanOrEqual(1);
+      const p = await app.get(DashboardService).pilates();
+      expect(p.alumnosHoy).toBe(0);
+      expect(p.alumnosActivos).toBe(0);
     });
   });
 

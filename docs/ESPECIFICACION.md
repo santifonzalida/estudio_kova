@@ -15,10 +15,13 @@ El diseño actual tiene 9 pantallas en dos grupos:
 | Alumno | Correo de confirmación | Mail con el botón para confirmar el lugar |
 | Alumno | Reserva confirmada | Pantalla a la que lleva el botón del mail |
 | Administrador | Login | Ingreso al panel |
-| Administrador | Dashboard | Indicadores del día y reservas sin confirmar |
-| Administrador | Calendario | Grilla semanal de clases, detalle y alta de clases |
+| Administrador | Resumen de Pilates | Indicadores del día, clases de hoy y reservas sin confirmar |
+| Administrador | Calendario de clases | Grilla semanal de clases, detalle y alta de clases |
+| Administrador | Resumen de Turnos | Indicadores del día, turnos de hoy y sin confirmar |
+| Administrador | Agenda | El día de cada profesional, detalle y alta de turnos |
+| Administrador | Clientes | Tabla con filtros por estado y búsqueda |
 | Administrador | Profesionales | Listado, activar o desactivar, y alta |
-| Administrador | Alumnos | Tabla con filtros por estado y búsqueda |
+| Administrador | Usuarios | Quién entra al panel y a qué área |
 
 Stack previsto: Angular en el frontend, NestJS en el backend y Postgres como base de datos.
 
@@ -89,7 +92,23 @@ El correo y esta pantalla todavía nombran la clase como "Reformer intermedio", 
 
 ## Panel del administrador
 
-El panel tiene un menú lateral fijo (Dashboard, Calendario, Alumnos, Profesionales, Configuración y Cerrar sesión) y cuatro pantallas de trabajo. En celular el menú se apila arriba.
+El panel se divide en dos áreas, **Pilates** (clases grupales) y **Turnos** (servicios uno a uno con un profesional). El menú lateral tiene tres secciones:
+
+- **Pilates:** Resumen y Calendario de clases.
+- **Turnos:** Resumen y Agenda.
+- **General:** Clientes, Servicios, Profesionales, Usuarios y Configuración.
+
+Abajo del menú están el correo de quien entró y "Cerrar sesión". En celular el menú se apila arriba.
+
+**Quién ve qué.** Cada usuario tiene un área:
+
+| Área | Ve |
+| --- | --- |
+| Administración | Todo |
+| Pilates | Su sección, Clientes y Configuración |
+| Turnos | Su sección, Clientes y Configuración |
+
+Servicios, Profesionales y Usuarios son solo de Administración. Configuración la ven todos porque ahí cada uno cambia su contraseña, pero los datos del estudio solo los ve Administración. Al entrar, cada uno llega al resumen de su área. Un instructor de Pilates también puede atender turnos: en la Agenda sus clases aparecen como horario ocupado. Hay una sola lista de clientes y el sitio público no cambia.
 
 ### Login
 
@@ -97,30 +116,56 @@ El panel tiene un menú lateral fijo (Dashboard, Calendario, Alumnos, Profesiona
 - **Formulario:** correo, contraseña con "¿La olvidaste?", "Mantener la sesión iniciada" y el botón "Ingresar".
 - **Enlace de regreso:** "← Volver al sitio de reservas".
 
-### Dashboard
+### Resumen de Pilates
 
-- **Encabezado:** fecha del día, "Hola, \[Admin\]" y los accesos "Nuevo alumno" y "+ Nueva clase".
-- **Indicadores:** reservas de hoy, sin confirmar, alumnos activos y ocupación semanal con barra.
+- **Encabezado:** "Pilates · \[fecha\]", "Resumen de Pilates" y "+ Nueva clase".
+- **Indicadores:** alumnos de hoy (en cuántas clases), reservas de clases sin confirmar, alumnos activos (con los nuevos del mes) y ocupación semanal con barra.
 - **Clases de hoy:** cada clase con hora, nombre, profesional, ocupación (por ejemplo, 4/6) y barra de cupo; la barra cambia de color cuando la clase está llena.
-- **Reservas pendientes de confirmación:** cada una con iniciales, nombre, clase, día y hora, la etiqueta "Invitado · hace X" y dos acciones: "Reenviar correo" y "Confirmar" (confirmación manual).
+- **Reservas pendientes de confirmación:** las de clases, cada una con iniciales, nombre, clase, día y hora, la etiqueta "Invitado · hace X" y dos acciones: "Reenviar correo" y "Confirmar".
 
-### Calendario
+### Calendario de clases
 
-- **Barra superior:** navegación por semana ("30 nov – 5 dic"), filtro por profesional y "+ Nueva clase".
-- **Grilla semanal:** 6 columnas, de lunes a sábado, con el día actual resaltado. Cada clase muestra hora, nombre, profesional abreviado y ocupación.
+- **Barra superior:** navegación por semana ("30 nov – 5 dic"), filtro por instructor y "+ Nueva clase".
+- **Grilla semanal:** 6 columnas, de lunes a sábado, con el día actual resaltado. Cada clase muestra hora, nombre, profesional abreviado y ocupación. Los turnos no aparecen acá: están en la Agenda.
 - **Detalle de una clase:** día, hora, nombre, profesional y sala; contadores de confirmados, invitados y libres; la lista de personas con su estado; y las acciones "Editar clase", "Agregar alumno" y "Cancelar clase y avisar por correo".
 - **Alta de clase:** tipo, profesional, día, hora, duración (50 min por defecto), cupo (6 por defecto) y "Repetir todas las semanas".
+
+### Resumen de Turnos
+
+- **Encabezado:** "Turnos · \[fecha\]", "Resumen de Turnos", "Ver agenda" y "+ Nuevo turno".
+- **Indicadores:** turnos de hoy (con cuántos profesionales), sin confirmar, horarios libres que quedan hoy (de a media hora, con el próximo) y turnos de la semana (de hoy al sábado).
+- **Turnos de hoy:** agrupados por profesional, con horario, servicio, cliente y estado.
+- **Sin confirmar:** los turnos de invitados, con "Reenviar correo" y "Confirmar".
+
+### Agenda
+
+- **Barra superior:** navegación por día (saltea los domingos), "Hoy", filtro por profesional y "+ Nuevo turno".
+- **Grilla del día:** una columna por profesional que atiende turnos ese día, con su horario. Muestra los turnos (verde si están confirmados, ámbar si no), las clases que da (rayadas) y lo bloqueado o fuera de horario (gris).
+- **Detalle de un turno:** día, horario, servicio, profesional, estado, datos del cliente y si es su primera vez, con "Confirmar turno", "Reenviar correo" y "Cancelar turno y avisar por correo".
+- **Alta de turno:** servicio, profesional, día, una de las horas libres y los datos del cliente. Si la agenda está filtrada por un profesional, ya viene elegido.
 
 ### Profesionales
 
 - **Tarjetas:** iniciales, nombre, especialidad, clases por semana, cantidad de alumnos, interruptor Activo/Inactivo y "Editar".
 - **Alta de profesional:** nombre, correo, teléfono, clases que dicta (casillas), "Mostrar en el sitio de reservas" y "Dar de alta". Al guardar aparece un aviso de confirmación.
 
-### Alumnos
+### Clientes
 
-- **Encabezado:** la regla "Los invitados pasan a alumnos cuando confirman su primera reserva" y el botón "+ Nuevo alumno".
+- **Encabezado:** la regla "Los invitados pasan a clientes cuando confirman su primera reserva, de clase o de turno" y el botón "+ Nuevo cliente".
 - **Filtros:** pestañas Todos, Activos, Invitados e Inactivos, cada una con su cantidad, y un buscador por nombre o correo.
-- **Tabla:** alumno (con correo), teléfono, estado, abono (por ejemplo, "8 clases/mes" o "Vencido"), próxima clase y "Ver ficha".
+- **Tabla:** cliente (con correo), teléfono, estado, abono (por ejemplo, "8 clases/mes" o "Vencido"), próxima clase y "Ver ficha".
+
+### Configuración
+
+- **Datos del estudio** (solo Administración): nombre, dirección, teléfono, WhatsApp y horario, tal como se muestran en el sitio de reservas. Por ahora se cambian en el código.
+- **Cambiar contraseña** (todos): la actual, la nueva (al menos 8 caracteres) y repetirla, con "Guardar".
+
+### Usuarios
+
+- **Lista:** nombre, correo, área y "Editar". Marca a quien todavía no entró ("Todavía no entró") y a quien está desactivado.
+- **Nuevo usuario:** nombre, apellido, correo, contraseña inicial y área (Administración, Pilates o Turnos), con lo que esa persona va a ver en el menú.
+- **Edición:** los mismos datos, la contraseña es opcional y "Puede entrar al panel" para desactivar. Nadie puede cambiar su propia área ni desactivarse.
+- **Contraseña inicial:** la persona la cambia la primera vez que entra; hasta entonces el panel la lleva a Configuración y solo le muestra "Cambiar contraseña". Cambiar el área, desactivar o poner una contraseña nueva cierra sus sesiones abiertas.
 
 ## Estados y reglas de negocio
 

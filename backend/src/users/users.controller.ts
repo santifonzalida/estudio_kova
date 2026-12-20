@@ -1,16 +1,44 @@
-import { Controller, Get } from '@nestjs/common';
-import { RequirePermissions } from '../auth/decorators/auth.decorators';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
+import { AuthUser } from '../auth/auth.types';
+import {
+  CurrentUser,
+  RequirePermissions,
+} from '../auth/decorators/auth.decorators';
 import { PERMISSIONS } from '../roles/roles.constants';
-import { User } from './entities/user.entity';
-import { UsersService } from './users.service';
+import { CrearUsuarioDto, EditarUsuarioDto } from './dto/usuario-admin.dto';
+import { UsuariosAdminService } from './usuarios-admin.service';
 
-@Controller('users')
+@Controller('admin/usuarios')
 export class UsersController {
-  constructor(private readonly users: UsersService) {}
+  constructor(private readonly usuarios: UsuariosAdminService) {}
 
   @RequirePermissions(PERMISSIONS.USERS_READ)
   @Get()
-  findAll(): Promise<User[]> {
-    return this.users.findAll();
+  listar() {
+    return this.usuarios.listar();
+  }
+
+  @RequirePermissions(PERMISSIONS.USERS_WRITE)
+  @Post()
+  crear(@Body() dto: CrearUsuarioDto) {
+    return this.usuarios.crear(dto);
+  }
+
+  @RequirePermissions(PERMISSIONS.USERS_WRITE)
+  @Patch(':id')
+  editar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: EditarUsuarioDto,
+    @CurrentUser() actor: AuthUser,
+  ) {
+    return this.usuarios.editar(id, dto, actor.id);
   }
 }

@@ -52,7 +52,7 @@ export class AgendaAdminController {
     return this.agenda.guardarHorarios(id, dto.franjas);
   }
 
-  @RequirePermissions(PERMISSIONS.RESERVAS_WRITE)
+  @RequirePermissions(PERMISSIONS.TURNOS_WRITE)
   @Get('turnos/disponibles')
   disponibles(@Query() q: HorariosDelDiaQuery) {
     return this.agenda.disponiblesAdmin(q);

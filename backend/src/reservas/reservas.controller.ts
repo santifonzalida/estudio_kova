@@ -11,7 +11,12 @@ import {
   Query,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { Public, RequirePermissions } from '../auth/decorators/auth.decorators';
+import { AuthUser } from '../auth/auth.types';
+import {
+  CurrentUser,
+  Public,
+  RequirePermissions,
+} from '../auth/decorators/auth.decorators';
 import { PERMISSIONS } from '../roles/roles.constants';
 import {
   AgregarTurnoDto,
@@ -66,46 +71,59 @@ export class ReservasPublicController {
 export class ReservasAdminController {
   constructor(private readonly reservas: ReservasService) {}
 
-  @RequirePermissions(PERMISSIONS.RESERVAS_READ)
+  /** Todas, de clases y turnos: solo para quien ve las dos áreas. */
+  @RequirePermissions(PERMISSIONS.CLASES_READ, PERMISSIONS.TURNOS_READ)
   @Get('reservas')
   listar(@Query() q: ListarReservasQuery) {
     return this.reservas.listar(q);
   }
 
-  @RequirePermissions(PERMISSIONS.RESERVAS_WRITE)
+  // Confirmar, cancelar y reenviar: el permiso depende de si es de una clase
+  // (área Pilates) o un turno (área Turnos), así que lo revisa el servicio.
+
   @Post('reservas/:id/confirmar')
   @HttpCode(HttpStatus.OK)
-  confirmar(@Param('id', ParseUUIDPipe) id: string) {
+  async confirmar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    await this.reservas.exigirArea(id, user);
     return this.reservas.confirmarAdmin(id);
   }
 
-  @RequirePermissions(PERMISSIONS.RESERVAS_WRITE)
   @Post('reservas/:id/cancelar')
   @HttpCode(HttpStatus.OK)
-  cancelar(@Param('id', ParseUUIDPipe) id: string) {
+  async cancelar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    await this.reservas.exigirArea(id, user);
     return this.reservas.cancelarAdmin(id);
   }
 
-  @RequirePermissions(PERMISSIONS.RESERVAS_WRITE)
   @Post('reservas/:id/reenviar')
   @HttpCode(HttpStatus.OK)
-  reenviar(@Param('id', ParseUUIDPipe) id: string) {
+  async reenviar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    await this.reservas.exigirArea(id, user);
     return this.reservas.reenviar(id);
   }
 
-  @RequirePermissions(PERMISSIONS.RESERVAS_READ)
+  @RequirePermissions(PERMISSIONS.TURNOS_READ)
   @Get('turnos')
   listarTurnos(@Query() q: ListarTurnosQuery) {
     return this.reservas.listarTurnos(q);
   }
 
-  @RequirePermissions(PERMISSIONS.RESERVAS_WRITE)
+  @RequirePermissions(PERMISSIONS.TURNOS_WRITE)
   @Post('turnos')
   agregarTurno(@Body() dto: AgregarTurnoDto) {
     return this.reservas.agregarTurno(dto);
   }
 
-  @RequirePermissions(PERMISSIONS.RESERVAS_WRITE)
+  @RequirePermissions(PERMISSIONS.CLASES_WRITE)
   @Post('clases/:id/reservas')
   agregarAlumno(
     @Param('id', ParseIntPipe) id: number,
@@ -114,7 +132,7 @@ export class ReservasAdminController {
     return this.reservas.agregarAlumno(id, dto);
   }
 
-  @RequirePermissions(PERMISSIONS.CLASES_WRITE, PERMISSIONS.RESERVAS_WRITE)
+  @RequirePermissions(PERMISSIONS.CLASES_WRITE)
   @Post('clases/:id/cancelar')
   @HttpCode(HttpStatus.OK)
   cancelarClase(@Param('id', ParseIntPipe) id: number) {

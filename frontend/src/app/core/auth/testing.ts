@@ -7,6 +7,7 @@ export const TEST_USER: UserProfile = {
   apellido: 'Pérez',
   roles: ['USER'],
   permissions: ['users.read'],
+  debeCambiarPassword: false,
 };
 
 export const session = (accessToken = 'token-1', user = TEST_USER): SessionResponse => ({

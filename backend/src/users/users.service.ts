@@ -36,10 +36,6 @@ export class UsersService {
     return saved;
   }
 
-  findAll(): Promise<User[]> {
-    return this.users.find({ order: { createdAt: 'ASC' } });
-  }
-
   findById(id: string): Promise<User | null> {
     return this.users.findOne({ where: { id } });
   }
@@ -67,6 +63,14 @@ export class UsersService {
    */
   async invalidarSesiones(id: string): Promise<void> {
     await this.users.increment({ id }, 'tokenVersion', 1);
+  }
+
+  /** Pone la contraseña que eligió la persona: ya no hace falta cambiarla. */
+  async cambiarPassword(id: string, nueva: string): Promise<void> {
+    await this.users.update(id, {
+      passwordHash: await bcrypt.hash(nueva, BCRYPT_ROUNDS),
+      debeCambiarPassword: false,
+    });
   }
 
   /** Incluye passwordHash: usar solo para validar credenciales. */

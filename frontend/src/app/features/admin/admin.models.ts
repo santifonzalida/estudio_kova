@@ -48,6 +48,7 @@ export interface ReservaAdmin {
   venceEn: string;
   createdAt: string;
   confirmadaEn: string | null;
+  profesionalId: number;
   cliente: ClienteBasico;
   clase: {
     id: number | null;
@@ -59,16 +60,80 @@ export interface ReservaAdmin {
   };
 }
 
-export interface Dashboard {
+/** Resumen del área Pilates. */
+export interface ResumenPilates {
   fecha: string;
-  reservasHoy: number;
+  /** Lugares ocupados en las clases de hoy. */
+  alumnosHoy: number;
   sinConfirmar: number;
   alumnosActivos: number;
   alumnosNuevosMes: number;
   ocupacionSemanal: number | null;
   clasesHoy: ClaseResumen[];
-  turnosHoy: ReservaAdmin[];
   pendientes: ReservaAdmin[];
+}
+
+/** Resumen del área Turnos. */
+export interface ResumenTurnos {
+  fecha: string;
+  turnosHoy: ReservaAdmin[];
+  profesionalesHoy: number;
+  sinConfirmar: number;
+  /** Turnos de hoy al sábado. */
+  turnosSemana: number;
+  /** Medias horas libres que quedan hoy. */
+  libresHoy: number;
+  proximoLibre: string | null;
+  pendientes: ReservaAdmin[];
+}
+
+/** Un profesional en la agenda del día ("HH:mm"). */
+export interface AgendaProfesional {
+  id: number;
+  nombre: string;
+  franjas: { desde: string; hasta: string }[];
+  turnos: ReservaAdmin[];
+  clases: {
+    id: number;
+    servicio: string;
+    hora: string;
+    horaFin: string;
+    ocupados: number;
+    cupo: number;
+  }[];
+  /** "00:00" y "24:00" si empiezan antes o terminan después del día. */
+  bloqueos: { desde: string; hasta: string; motivo: string | null }[];
+  libres: number;
+  proximoLibre: string | null;
+}
+
+export interface AgendaDia {
+  fecha: string;
+  profesionales: AgendaProfesional[];
+}
+
+/** Área de un usuario del panel (su rol). */
+export type Area = 'ADMIN' | 'PILATES' | 'TURNOS';
+
+export interface UsuarioAdmin {
+  id: string;
+  email: string;
+  nombre: string;
+  apellido: string;
+  activo: boolean;
+  /** null: un usuario con otros roles, que no es de ningún área. */
+  area: Area | null;
+  debeCambiarPassword: boolean;
+  createdAt: string;
+}
+
+export interface UsuarioForm {
+  nombre: string;
+  apellido: string;
+  email: string;
+  /** Contraseña inicial (al editar, vacía = no se cambia). */
+  password: string;
+  area: Area;
 }
 
 export interface ServicioAdmin {

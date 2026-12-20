@@ -5,6 +5,8 @@ export interface UserProfile {
   apellido: string;
   roles: string[];
   permissions: string[];
+  /** La contraseña la puso un administrador: hay que cambiarla antes de seguir. */
+  debeCambiarPassword: boolean;
 }
 
 export interface SessionResponse {

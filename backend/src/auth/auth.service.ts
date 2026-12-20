@@ -1,4 +1,9 @@
-import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -98,6 +103,41 @@ export class AuthService {
       { revokedAt: new Date() },
     );
     await this.users.invalidarSesiones(stored.userId);
+  }
+
+  /**
+   * La persona cambia su contraseña: se cierran todas sus sesiones y se abre
+   * una nueva para quien la cambió, con la misma duración que tenía.
+   */
+  async cambiarPassword(
+    userId: string,
+    actual: string,
+    nueva: string,
+    rawToken: string | undefined,
+  ): Promise<Session> {
+    const user = await this.users.findById(userId);
+    const conHash =
+      user && (await this.users.findByEmailWithPassword(user.email));
+    if (!conHash || !(await bcrypt.compare(actual, conHash.passwordHash))) {
+      // 400 y no 401: un 401 el panel lo toma como sesión vencida.
+      throw new BadRequestException('La contraseña actual no es correcta');
+    }
+    if (actual === nueva) {
+      throw new BadRequestException(
+        'La contraseña nueva tiene que ser distinta',
+      );
+    }
+    const stored = rawToken
+      ? await this.refreshTokens.findOne({
+          where: { tokenHash: AuthService.hashToken(rawToken) },
+        })
+      : null;
+    await this.users.cambiarPassword(userId, nueva);
+    await this.revokeAll(userId);
+    return this.issueSession(
+      (await this.users.findById(userId))!,
+      stored?.persistente ?? false,
+    );
   }
 
   /** Cierra todas las sesiones: refresh tokens revocados y access tokens inválidos. */

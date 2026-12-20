@@ -92,7 +92,7 @@ export async function bloqueosDe(
   profesionalIds: number[],
   desde: Date,
   hasta: Date,
-): Promise<Ocupado[]> {
+): Promise<Bloqueo[]> {
   if (!profesionalIds.length) return [];
   return m
     .createQueryBuilder(Bloqueo, 'b')

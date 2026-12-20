@@ -56,7 +56,7 @@ erDiagram
 
 ### Módulos
 
-Un módulo de Nest por área del dominio (`catalogo`, `profesionales`, `clases`, `agenda`, `reservas`, `clientes`, `dashboard`), más `auth`, `users` y `roles`. Cada módulo tiene un servicio con la lógica y controladores separados para las rutas públicas y las de admin. La lista completa está en el [README del backend](../backend/README.md#estructura-de-src).
+Un módulo de Nest por área del dominio (`catalogo`, `profesionales`, `clases`, `agenda`, `reservas`, `clientes`, `dashboard`), más `auth`, `users` y `roles`. El panel se divide en las áreas Pilates y Turnos: cada usuario tiene un rol (`ADMIN`, `PILATES` o `TURNOS`) y los permisos de cada rol están en `roles.constants.ts`; ver [0014](decisiones/0014-areas-del-panel.md). Cada módulo tiene un servicio con la lógica y controladores separados para las rutas públicas y las de admin. La lista completa está en el [README del backend](../backend/README.md#estructura-de-src).
 
 ### Pipeline de cada request
 
@@ -167,7 +167,7 @@ sequenceDiagram
 | Nivel | Dónde | Qué cubren |
 | --- | --- | --- |
 | Unitarios (back) | `backend/src/**/*.spec.ts` | Reglas puras (vencimiento, series, fechas), auth, guards. |
-| Integración (back) | `backend/test/*.int-spec.ts` | Contra Postgres real: concurrencia del cupo, índices, flujo de reservas, alumnos, dashboard, catálogo, turnos e invalidación de tokens por HTTP. |
+| Integración (back) | `backend/test/*.int-spec.ts` | Contra Postgres real: concurrencia del cupo, índices, flujo de reservas, alumnos, resúmenes y agenda, catálogo, turnos, áreas y usuarios, e invalidación de tokens por HTTP. |
 | Componentes (front) | `frontend/src/**/*.spec.ts` | Cada pantalla con la API simulada: flujos completos de reserva, panel, errores. |
 
 El CI corre los tres niveles en cada push.
@@ -177,5 +177,5 @@ El CI corre los tres niveles en cada push.
 - **Correos reales:** una implementación de `Notificador`, por ejemplo con SMTP o un proveedor transaccional.
 - **Series:** editar o terminar una serie completa; hoy se edita o cancela de a una clase.
 - **Configuración editable:** los datos del estudio y los plazos se cambian hoy en el código o el `.env`.
-- **Usuarios:** edición de usuarios y recuperación de contraseña. Al cambiar roles o la contraseña, llamar a `UsersService.invalidarSesiones`.
+- **Recuperar la contraseña:** por correo, cuando haya correos reales. Al cambiarla, cerrar las sesiones como hace `UsuariosAdminService`.
 - **Producción:** `COOKIE_SECURE=true`, `TRUST_PROXY`, un secreto JWT propio, una Content-Security-Policy y backups de la base.

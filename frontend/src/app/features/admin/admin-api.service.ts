@@ -5,11 +5,11 @@ import {
   Bloqueo,
   BloqueoCreado,
   CambiosClase,
+  AgendaDia,
   CategoriaAdmin,
   ClaseDetalle,
   ClaseResumen,
   ClienteAdmin,
-  Dashboard,
   DatosAlumno,
   FichaCliente,
   FiltroAlumnos,
@@ -22,8 +22,12 @@ import {
   ProfesionalAdmin,
   ProfesionalForm,
   ReservaAdmin,
+  ResumenPilates,
+  ResumenTurnos,
   ServicioAdmin,
   ServicioForm,
+  UsuarioAdmin,
+  UsuarioForm,
 } from './admin.models';
 
 const API = '/api/admin';
@@ -33,8 +37,17 @@ const API = '/api/admin';
 export class AdminApi {
   private readonly http = inject(HttpClient);
 
-  dashboard(): Observable<Dashboard> {
-    return this.http.get<Dashboard>(`${API}/dashboard`);
+  resumenPilates(): Observable<ResumenPilates> {
+    return this.http.get<ResumenPilates>(`${API}/dashboard/pilates`);
+  }
+
+  resumenTurnos(): Observable<ResumenTurnos> {
+    return this.http.get<ResumenTurnos>(`${API}/dashboard/turnos`);
+  }
+
+  /** Turnos, clases, bloqueos y horarios de cada profesional en un día. */
+  agenda(fecha: string): Observable<AgendaDia> {
+    return this.http.get<AgendaDia>(`${API}/agenda`, { params: { fecha } });
   }
 
   // ---------- Clases ----------
@@ -192,5 +205,22 @@ export class AdminApi {
     datos: Partial<DatosAlumno> & { activo?: boolean },
   ): Observable<ClienteAdmin> {
     return this.http.patch<ClienteAdmin>(`${API}/clientes/${id}`, datos);
+  }
+
+  // ---------- Usuarios del panel ----------
+
+  usuarios(): Observable<UsuarioAdmin[]> {
+    return this.http.get<UsuarioAdmin[]>(`${API}/usuarios`);
+  }
+
+  crearUsuario(datos: UsuarioForm): Observable<UsuarioAdmin> {
+    return this.http.post<UsuarioAdmin>(`${API}/usuarios`, datos);
+  }
+
+  editarUsuario(
+    id: string,
+    datos: Partial<UsuarioForm> & { activo?: boolean },
+  ): Observable<UsuarioAdmin> {
+    return this.http.patch<UsuarioAdmin>(`${API}/usuarios/${id}`, datos);
   }
 }

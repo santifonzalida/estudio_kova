@@ -5,7 +5,7 @@ import { mensajeError } from '../../reserva/errores';
 import { AdminApi } from '../admin-api.service';
 import { ReservaAdmin } from '../admin.models';
 
-/** Columna de detalle de un turno del calendario. */
+/** Columna de detalle de un turno de la agenda. */
 @Component({
   selector: 'app-detalle-turno',
   template: `
@@ -33,6 +33,8 @@ import { ReservaAdmin } from '../admin.models';
         </dd>
         <dt class="text-texto-2">Correo</dt>
         <dd class="m-0 break-all">{{ t.cliente.email }}</dd>
+        <dt class="text-texto-2">Primera vez</dt>
+        <dd class="m-0">{{ t.primeraVez ? 'Sí' : 'No' }}</dd>
       </dl>
 
       @if (error(); as e) {

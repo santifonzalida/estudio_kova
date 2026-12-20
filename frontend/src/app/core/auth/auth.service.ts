@@ -7,6 +7,8 @@ import { LoginRequest, SessionResponse, UserProfile } from './auth.models';
 export const AUTH_API = '/api/auth';
 export const LOGIN_URL = '/admin/login';
 export const ADMIN_HOME = '/admin';
+/** Configuración, donde está el cambio de contraseña. */
+export const CAMBIAR_PASSWORD_URL = '/admin/configuracion';
 
 /**
  * Estado de la sesión.
@@ -34,6 +36,20 @@ export class AuthService {
     return this.http
       .post<SessionResponse>(`${AUTH_API}/login`, credentials)
       .pipe(map((session) => this.setSession(session)));
+  }
+
+  /** Cambia la contraseña propia; el backend cierra las otras sesiones y da una nueva. */
+  cambiarPassword(actual: string, nueva: string): Observable<UserProfile> {
+    return this.http
+      .post<SessionResponse>(`${AUTH_API}/cambiar-password`, { actual, nueva })
+      .pipe(map((session) => this.setSession(session)));
+  }
+
+  /** La primera pantalla del panel según el área: Pilates, Turnos o Clientes. */
+  inicio(): string {
+    if (this.hasPermissions('clases.read')) return '/admin/pilates';
+    if (this.hasPermissions('turnos.read')) return '/admin/turnos';
+    return '/admin/clientes';
   }
 
   refresh(): Observable<SessionResponse> {

@@ -65,12 +65,12 @@ describe('Alumnos', () => {
     expect(busq.request.params.get('estado')).toBe('invitados');
     busq.flush({ ...LISTADO, items: [] });
     await fixture.whenStable();
-    expect(texto(fixture)).toContain('No hay alumnos que coincidan');
+    expect(texto(fixture)).toContain('No hay clientes que coincidan');
   });
 
   it('da de alta un alumno desde el diálogo', async () => {
     const { fixture, http } = await setup();
-    boton(fixture, '+ Nuevo alumno').click();
+    boton(fixture, '+ Nuevo cliente').click();
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('[role=dialog]')).not.toBeNull();
 
@@ -93,7 +93,7 @@ describe('Alumnos', () => {
       .expectOne('/api/admin/clientes/c3')
       .flush({ ...LISTADO.items[1], id: 'c3', nombre: 'Lara', apellido: 'Sosa', reservas: [] });
     await fixture.whenStable();
-    expect(texto(fixture)).toContain('Alumno dado de alta.');
+    expect(texto(fixture)).toContain('Cliente dado de alta.');
   });
 
   it('la ficha muestra el historial', async () => {

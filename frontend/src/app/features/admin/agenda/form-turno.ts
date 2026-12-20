@@ -169,6 +169,8 @@ export class FormTurno implements OnInit {
   readonly servicios = input.required<ServicioAdmin[]>();
   readonly profesionales = input.required<ProfesionalAdmin[]>();
   readonly fechaInicial = input<string | null>(null);
+  /** El que está filtrado en la agenda, si hay uno. */
+  readonly profesionalInicial = input<number | null>(null);
   readonly guardado = output<string>();
   readonly cancelar = output<void>();
 
@@ -228,10 +230,18 @@ export class FormTurno implements OnInit {
       if (p && !p.servicios.some((s) => s.id === id)) profesionalId.setValue(null);
     });
     const inicial = this.fechaInicial();
+    const prof = this.profesionales().find((p) => p.id === this.profesionalInicial());
+    // Con un profesional elegido, el primer servicio que él atiende.
+    const servicio =
+      this.serviciosTurno().find((s) => prof?.servicios.some((x) => x.id === s.id)) ??
+      this.serviciosTurno()[0];
     this.form.patchValue({
-      servicioId: this.serviciosTurno()[0]?.id ?? null,
+      servicioId: servicio?.id ?? null,
       fecha: inicial && inicial >= this.hoy ? inicial : this.hoy,
     });
+    if (prof && prof.servicios.some((s) => s.id === servicio?.id)) {
+      profesionalId.setValue(prof.id);
+    }
   }
 
   protected invalido(campo: keyof typeof this.form.controls): boolean {

@@ -143,7 +143,7 @@ describe('Panel: alumnos y dashboard (integración con Postgres)', () => {
   describe('dashboard', () => {
     it('resume pendientes, alumnos y ocupación', async () => {
       const clase = await escenario();
-      const d = await dashboard.resumen();
+      const d = await dashboard.pilates();
 
       expect(d.sinConfirmar).toBe(1);
       expect(d.pendientes).toHaveLength(1);
@@ -167,15 +167,15 @@ describe('Panel: alumnos y dashboard (integración con Postgres)', () => {
         `UPDATE reservas SET vence_en = now() - interval '1 minute'`,
       );
 
-      const d = await dashboard.resumen();
+      const d = await dashboard.pilates();
       expect(d.sinConfirmar).toBe(0);
       expect(d.pendientes).toHaveLength(0);
     });
 
     it('ocupación semanal: null si no hay clases', async () => {
-      const d = await dashboard.resumen();
+      const d = await dashboard.pilates();
       expect(d.ocupacionSemanal).toBeNull();
-      expect(d.reservasHoy).toBe(0);
+      expect(d.alumnosHoy).toBe(0);
     });
   });
 });

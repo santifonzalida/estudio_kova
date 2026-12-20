@@ -1,18 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture } from '@angular/core/testing';
 import { hoyEnEstudio } from '../../../core/formato';
-import { ReservaAdmin } from '../admin.models';
-import {
-  boton,
-  clase,
-  detalle,
-  escribir,
-  montar,
-  PROFESIONAL,
-  SERVICIOS,
-  texto,
-  turno,
-} from '../testing';
+import { boton, clase, detalle, escribir, montar, PROFESIONAL, SERVICIOS, texto } from '../testing';
 import { Calendario } from './calendario';
 
 describe('Calendario', () => {
@@ -25,23 +14,19 @@ describe('Calendario', () => {
   let fixture: ComponentFixture<Calendario>;
   let http: HttpTestingController;
 
-  /** La semana se pide siempre completa: clases y turnos. */
-  function semana(clases: unknown[], turnos: ReservaAdmin[] = []) {
+  /** La semana se pide siempre completa. Los turnos no: están en la Agenda. */
+  function semana(clases: unknown[]) {
     const req = http.expectOne((r) => r.url === '/api/admin/clases');
     req.flush(clases);
-    http.expectOne((r) => r.url === '/api/admin/turnos').flush(turnos);
+    http.expectNone((r) => r.url === '/api/admin/turnos');
     return req;
   }
 
-  async function setup(
-    servicios = SERVICIOS,
-    turnos: ReservaAdmin[] = [],
-    profesionales = [PROFESIONAL],
-  ) {
+  async function setup(servicios = SERVICIOS, profesionales = [PROFESIONAL]) {
     ({ fixture, http } = montar(Calendario));
     http.expectOne('/api/admin/profesionales').flush(profesionales);
     http.expectOne('/api/admin/servicios').flush(servicios);
-    semana([clase()], turnos);
+    semana([clase()]);
     await fixture.whenStable();
   }
 
@@ -178,105 +163,15 @@ describe('Calendario', () => {
     confirmar.mockRestore();
   });
 
-  describe('turnos', () => {
-    const PAULA = {
-      ...PROFESIONAL,
-      id: 6,
-      nombre: 'Paula Herrera',
-      servicios: [{ id: 2, nombre: 'Masaje relajante' }],
-    };
-
-    it('aparecen con las clases, ordenados por hora, y se abre el detalle', async () => {
-      await setup(SERVICIOS, [turno()]);
-      const t = texto(fixture);
-      expect(t.indexOf('10:00 a 11:00')).toBeGreaterThan(-1);
-      expect(t.indexOf('10:00 a 11:00')).toBeLessThan(t.indexOf('2/6'));
-
-      boton(fixture, '10:00').click();
-      await fixture.whenStable();
-      expect(texto(fixture)).toContain('Sofía Méndez');
-      expect(texto(fixture)).toContain('sofia@mail.com');
-      expect(texto(fixture)).toContain('con Paula Herrera');
-    });
-
-    it('cancela con aviso y sale del calendario', async () => {
-      await setup(SERVICIOS, [turno()]);
-      boton(fixture, '10:00').click();
-      await fixture.whenStable();
-      const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false);
-      boton(fixture, 'Cancelar turno').click();
-      http.expectNone('/api/admin/reservas/t1/cancelar');
-
-      confirmar.mockReturnValue(true);
-      boton(fixture, 'Cancelar turno').click();
-      http.expectOne('/api/admin/reservas/t1/cancelar').flush({});
-      semana([clase()]);
-      await fixture.whenStable();
-      expect(texto(fixture)).toContain('Turno de Sofía Méndez cancelado.');
-      expect(texto(fixture)).not.toContain('Cancelar turno');
-      confirmar.mockRestore();
-    });
-
-    it('uno pasado no se puede cancelar', async () => {
-      await setup(SERVICIOS, [turno({ inicio: new Date(Date.now() - 3_600_000).toISOString() })]);
-      boton(fixture, '10:00').click();
-      await fixture.whenStable();
-      expect(texto(fixture)).not.toContain('Cancelar turno');
-    });
-
-    it('crea uno con una de las horas libres', async () => {
-      await setup(SERVICIOS, [], [PROFESIONAL, PAULA]);
-      boton(fixture, '+ Nuevo turno').click();
-      await fixture.whenStable();
-      escribir(fixture, '#t-dia', '2099-06-02');
-      const prof = fixture.nativeElement.querySelector('#t-prof') as HTMLSelectElement;
-      expect(prof.options.length).toBe(2); // "Elegí…" y Paula: Lucía no hace masajes
-      prof.selectedIndex = 1;
-      prof.dispatchEvent(new Event('change'));
-      await fixture.whenStable();
-
-      const libres = http.expectOne((r) => r.url === '/api/admin/turnos/disponibles');
-      expect(libres.request.params.get('profesionalId')).toBe('6');
-      expect(libres.request.params.get('fecha')).toBe('2099-06-02');
-      libres.flush(['09:00', '09:30']);
-      await fixture.whenStable();
-      boton(fixture, '09:30').click();
-
-      escribir(fixture, '#t-nombre', 'Lara');
-      escribir(fixture, '#t-apellido', 'Sosa');
-      escribir(fixture, '#t-email', 'lara@mail.com');
-      escribir(fixture, '#t-tel', '1122334455');
-      fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
-
-      const req = http.expectOne({ method: 'POST', url: '/api/admin/turnos' });
-      expect(req.request.body).toEqual({
-        servicioId: 2,
-        profesionalId: 6,
-        fecha: '2099-06-02',
-        hora: '09:30',
-        nombre: 'Lara',
-        apellido: 'Sosa',
-        email: 'lara@mail.com',
-        telefono: '1122334455',
-      });
-      req.flush(turno());
-      semana([clase()], [turno()]);
-      await fixture.whenStable();
-      expect(texto(fixture)).toContain('Turno de Sofía Méndez guardado');
-    });
-
-    it('no acepta domingos', async () => {
-      await setup(SERVICIOS, [], [PAULA]);
-      boton(fixture, '+ Nuevo turno').click();
-      await fixture.whenStable();
-      escribir(fixture, '#t-dia', '2099-06-07');
-      await fixture.whenStable();
-      expect(texto(fixture)).toContain('El estudio no abre los domingos.');
-    });
-
-    it('sin servicios de turno, el calendario no los ofrece', async () => {
-      await setup([SERVICIOS[0]!]);
-      expect(texto(fixture)).not.toContain('Nuevo turno');
-    });
+  it('es solo de clases: el filtro ofrece a quienes las dan', async () => {
+    const paula = { ...PROFESIONAL, id: 6, nombre: 'Paula Herrera', servicios: [] };
+    await setup(SERVICIOS, [PROFESIONAL, paula]);
+    expect(texto(fixture)).toContain('Calendario de clases');
+    expect(texto(fixture)).not.toContain('Nuevo turno');
+    const filtro = fixture.nativeElement.querySelector('#f-prof') as HTMLSelectElement;
+    expect([...filtro.options].map((o) => o.text)).toEqual([
+      'Todos los profesionales',
+      'Lucía Ferreyra',
+    ]);
   });
 });

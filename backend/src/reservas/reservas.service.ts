@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   GoneException,
   Injectable,
   Logger,
@@ -20,6 +21,7 @@ import {
   MoreThan,
 } from 'typeorm';
 import { AgendaService } from '../agenda/agenda.service';
+import { AuthUser } from '../auth/auth.types';
 import {
   bloquearAgenda,
   bloqueosDe,
@@ -39,6 +41,7 @@ import {
   rangoDias,
 } from '../common/fecha';
 import { generarToken, hashToken } from '../common/token';
+import { PERMISSIONS } from '../roles/roles.constants';
 import {
   AgregarTurnoDto,
   CrearReservaDto,
@@ -94,6 +97,7 @@ export type ReservaCreada = Pick<
 export interface ReservaAdmin {
   id: string;
   inicio: Date;
+  profesionalId: number;
   estado: EstadoReserva;
   primeraVez: boolean;
   venceEn: Date;
@@ -313,6 +317,23 @@ export class ReservasService {
       take: 500,
     });
     return turnos.map((r) => this.toAdmin(r));
+  }
+
+  /** Una reserva de clase es del área Pilates; un turno, del área Turnos. */
+  async exigirArea(id: string, user: AuthUser): Promise<void> {
+    const r = await this.ds
+      .getRepository(Reserva)
+      .findOne({ select: { id: true, claseId: true }, where: { id } });
+    if (!r) throw new NotFoundException('Reserva no encontrada');
+    const permiso =
+      r.claseId === null ? PERMISSIONS.TURNOS_WRITE : PERMISSIONS.CLASES_WRITE;
+    if (!user.permissions.includes(permiso)) {
+      throw new ForbiddenException(
+        r.claseId === null
+          ? 'Los turnos los maneja el área Turnos'
+          : 'Las clases las maneja el área Pilates',
+      );
+    }
   }
 
   /** Confirmación manual desde el dashboard. */
@@ -798,6 +819,7 @@ export class ReservasService {
     return {
       id: r.id,
       inicio: r.inicio,
+      profesionalId: r.profesionalId,
       estado: r.estado,
       primeraVez: r.primeraVez,
       venceEn: r.venceEn,

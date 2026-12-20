@@ -24,12 +24,12 @@ const PESTANIAS: { id: Pestania; label: string }[] = [
   template: `
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div class="flex flex-col gap-1">
-        <h1 class="titulo-panel">Alumnos</h1>
+        <h1 class="titulo-panel">Clientes</h1>
         <p class="m-0 text-[15px] text-texto-2">
-          Los invitados pasan a alumnos cuando confirman su primera reserva.
+          Los invitados pasan a clientes cuando confirman su primera reserva, de clase o de turno.
         </p>
       </div>
-      <button type="button" class="btn-panel" (click)="abrir(null)">+ Nuevo alumno</button>
+      <button type="button" class="btn-panel" (click)="abrir(null)">+ Nuevo cliente</button>
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -69,7 +69,7 @@ const PESTANIAS: { id: Pestania; label: string }[] = [
           <circle cx="11" cy="11" r="7"></circle>
           <path d="m20 20-3.5-3.5"></path>
         </svg>
-        <label for="a-buscar" class="sr-only">Buscar alumno</label>
+        <label for="a-buscar" class="sr-only">Buscar cliente</label>
         <input
           id="a-buscar"
           class="campo pl-10"
@@ -91,7 +91,7 @@ const PESTANIAS: { id: Pestania; label: string }[] = [
       <table class="w-full min-w-[720px] border-collapse text-[15px]">
         <thead>
           <tr class="border-b border-borde text-left text-[13px] font-semibold text-texto-2">
-            <th scope="col" class="px-4 py-3">Alumno</th>
+            <th scope="col" class="px-4 py-3">Cliente</th>
             <th scope="col" class="px-4 py-3">Teléfono</th>
             <th scope="col" class="px-4 py-3">Estado</th>
             <th scope="col" class="px-4 py-3">Próxima clase</th>
@@ -141,8 +141,8 @@ const PESTANIAS: { id: Pestania; label: string }[] = [
                 <td colspan="5" class="px-4 py-10 text-center text-texto-2">
                   {{
                     busqueda()
-                      ? 'No hay alumnos que coincidan con la búsqueda.'
-                      : 'No hay alumnos en esta pestaña.'
+                      ? 'No hay clientes que coincidan con la búsqueda.'
+                      : 'No hay clientes en esta pestaña.'
                   }}
                 </td>
               </tr>
@@ -175,7 +175,7 @@ export class Alumnos implements OnDestroy {
   protected readonly datos = signal<ListadoClientes | null>(null);
   protected readonly cargando = signal(false);
   protected readonly error = signal<string | null>(null);
-  /** Ficha abierta: id = null para "Nuevo alumno". */
+  /** Ficha abierta: id = null para "Nuevo cliente". */
   protected readonly dialogo = signal<{ id: string | null } | null>(null);
 
   private temporizador?: ReturnType<typeof setTimeout>;

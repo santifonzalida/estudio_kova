@@ -32,6 +32,10 @@ export class User {
   @Column({ default: true })
   activo: boolean;
 
+  /** Tiene una contraseña que puso otro (al crearlo o al cambiársela). */
+  @Column({ name: 'debe_cambiar_password', default: false })
+  debeCambiarPassword: boolean;
+
   /**
    * Va dentro de cada access token. Al incrementarlo, todos los access
    * tokens emitidos antes dejan de valer al instante (ver JwtStrategy).

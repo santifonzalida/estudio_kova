@@ -9,9 +9,9 @@ import {
   RouterStateSnapshot,
   UrlTree,
 } from '@angular/router';
-import { authGuard, guestGuard, permissionsGuard } from './auth.guards';
+import { authGuard, guestGuard, inicioGuard, permissionsGuard } from './auth.guards';
 import { AuthService } from './auth.service';
-import { session } from './testing';
+import { session, TEST_USER } from './testing';
 
 describe('auth guards', () => {
   let router: Router;
@@ -22,9 +22,9 @@ describe('auth guards', () => {
       guard({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot),
     ) as Promise<boolean | UrlTree> | boolean | UrlTree;
 
-  const login = () => {
+  const login = (extra: Partial<typeof TEST_USER> = {}) => {
     TestBed.inject(AuthService).login({ email: 'a', password: 'b' }).subscribe();
-    http.expectOne('/api/auth/login').flush(session());
+    http.expectOne('/api/auth/login').flush(session('token-1', { ...TEST_USER, ...extra }));
   };
 
   /** Ejecuta un guard async respondiendo al intento de recuperar la sesión. */
@@ -59,6 +59,32 @@ describe('auth guards', () => {
     it('con sesión deja pasar sin consultar el refresh', async () => {
       login();
       expect(await run(authGuard)).toBe(true);
+    });
+
+    it('con la contraseña puesta por un administrador, manda a Configuración a cambiarla', async () => {
+      login({ debeCambiarPassword: true });
+      const result = (await run(authGuard)) as UrlTree;
+      expect(router.serializeUrl(result)).toBe('/admin/configuracion');
+      expect(await run(authGuard, '/admin/configuracion')).toBe(true);
+    });
+  });
+
+  describe('inicioGuard', () => {
+    const inicio = () => router.serializeUrl(run(inicioGuard) as UrlTree);
+
+    it('lleva a la primera pantalla del área', () => {
+      login({ permissions: ['clases.read', 'turnos.read', 'clientes.read'] });
+      expect(inicio()).toBe('/admin/pilates');
+    });
+
+    it('al área Turnos, a su resumen', () => {
+      login({ permissions: ['turnos.read', 'clientes.read'] });
+      expect(inicio()).toBe('/admin/turnos');
+    });
+
+    it('sin área, a Clientes', () => {
+      login({ permissions: ['clientes.read'] });
+      expect(inicio()).toBe('/admin/clientes');
     });
   });
 

@@ -162,6 +162,7 @@ export function pendiente(extra: Partial<ReservaAdmin> = {}): ReservaAdmin {
     venceEn: new Date(Date.now() + 3_600_000).toISOString(),
     createdAt: new Date(Date.now() - 20 * 60_000).toISOString(),
     confirmadaEn: null,
+    profesionalId: 5,
     cliente: {
       id: 'c2',
       nombre: 'Sofía',
@@ -187,6 +188,7 @@ export function turno(extra: Partial<ReservaAdmin> = {}): ReservaAdmin {
     ...pendiente(),
     id: 't1',
     estado: 'CONFIRMADA',
+    profesionalId: 7,
     clase: {
       id: null,
       servicio: 'Masaje relajante',

@@ -16,6 +16,7 @@ import { UsersService } from '../users/users.service';
 import { AuthService } from './auth.service';
 import { AuthUser, Session, toUserProfile, UserProfile } from './auth.types';
 import { CurrentUser, Public } from './decorators/auth.decorators';
+import { CambiarPasswordDto } from '../users/dto/usuario-admin.dto';
 import { LoginDto } from './dto/login.dto';
 
 export const REFRESH_COOKIE = 'refresh_token';
@@ -75,6 +76,26 @@ export class AuthController {
   ): Promise<void> {
     await this.auth.logout(req.cookies?.[REFRESH_COOKIE]);
     res.clearCookie(REFRESH_COOKIE, this.cookieOptions());
+  }
+
+  @Throttle(CREDENTIALS_THROTTLE)
+  @Post('cambiar-password')
+  @HttpCode(HttpStatus.OK)
+  async cambiarPassword(
+    @CurrentUser() current: AuthUser,
+    @Body() dto: CambiarPasswordDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SessionResponse> {
+    return this.respond(
+      res,
+      await this.auth.cambiarPassword(
+        current.id,
+        dto.actual,
+        dto.nueva,
+        req.cookies?.[REFRESH_COOKIE],
+      ),
+    );
   }
 
   @Get('me')

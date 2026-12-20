@@ -26,6 +26,8 @@ export interface UserProfile {
   apellido: string;
   roles: string[];
   permissions: string[];
+  /** El panel le pide una contraseña nueva antes de seguir. */
+  debeCambiarPassword: boolean;
 }
 
 export interface Session {
@@ -44,6 +46,7 @@ export function toUserProfile(user: User): UserProfile {
     email: user.email,
     nombre: user.nombre,
     apellido: user.apellido,
+    debeCambiarPassword: user.debeCambiarPassword,
     roles: roles.map((r) => r.name),
     permissions: [
       ...new Set(

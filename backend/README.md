@@ -8,15 +8,15 @@ Cómo levantarla: [README de la raíz](../README.md#puesta-en-marcha) · Cómo e
 
 | Módulo | Qué hace | Rutas |
 | --- | --- | --- |
-| `auth/` | Login, refresh token rotativo, logout y guards globales. | `/auth/*` |
-| `users/`, `roles/` | Usuarios del panel, roles y permisos. | `/users` |
+| `auth/` | Login, refresh token rotativo, logout, cambio de contraseña y guards globales. | `/auth/*` |
+| `users/`, `roles/` | Usuarios del panel, su área (rol) y los permisos de cada una. | `/admin/usuarios` |
 | `catalogo/` | Categorías y servicios. | `/public/categorias`, `/admin/categorias`, `/admin/servicios` |
 | `profesionales/` | Profesionales y qué servicios realizan. | `/public/profesionales`, `/admin/profesionales` |
 | `clases/` | Clases sueltas y series semanales; cron que genera las próximas semanas. | `/public/clases`, `/admin/clases` |
 | `agenda/` | Turnos: horarios de cada profesional, bloqueos y cálculo de horarios libres. | `/public/turnos`, `/admin/turnos/disponibles`, `/admin/profesionales/:id/horarios`, `/admin/bloqueos` |
 | `reservas/` | Reservar, confirmar y cancelar; cron que vence las pendientes. | `/public/reservas/*`, `/admin/reservas/*` |
-| `clientes/` | Personas que reservan ("Alumnos" en el panel). | `/admin/clientes` |
-| `dashboard/` | Indicadores del inicio del panel. | `/admin/dashboard` |
+| `clientes/` | Personas que reservan, de clases y de turnos. | `/admin/clientes` |
+| `dashboard/` | Resúmenes de Pilates y de Turnos, y la agenda del día. | `/admin/dashboard/pilates`, `/admin/dashboard/turnos`, `/admin/agenda` |
 | `common/` | Fechas en la zona del estudio, tokens y utilidades. | — |
 | `database/` | Conexión, migraciones y seed. | — |
 

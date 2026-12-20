@@ -24,7 +24,7 @@ const ESTADO_RESERVA: Record<string, { texto: string; clase: string }> = {
   CANCELADA: { texto: 'Cancelada', clase: 'etiqueta-neutra' },
 };
 
-/** Diálogo "Nuevo alumno" (sin id) o ficha de un alumno (con id). */
+/** Diálogo "Nuevo cliente" (sin id) o ficha de un cliente (con id). */
 @Component({
   selector: 'app-ficha-alumno',
   imports: [ReactiveFormsModule],
@@ -47,7 +47,7 @@ const ESTADO_RESERVA: Record<string, { texto: string; clase: string }> = {
               @if (ficha(); as f) {
                 {{ f.nombre }} {{ f.apellido }}
               } @else {
-                {{ id() ? 'Alumno' : 'Nuevo alumno' }}
+                {{ id() ? 'Cliente' : 'Nuevo cliente' }}
               }
             </h2>
             @if (ficha(); as f) {
@@ -184,7 +184,7 @@ const ESTADO_RESERVA: Record<string, { texto: string; clase: string }> = {
           } @else {
             <p class="m-0 text-[13px] text-texto-2">
               Figura como invitado hasta que confirme su primera reserva. Para anotarlo en una
-              clase, usá "Agregar alumno" desde el calendario.
+              clase, usá "Agregar alumno" desde el calendario de clases.
             </p>
           }
         }
@@ -195,7 +195,7 @@ const ESTADO_RESERVA: Record<string, { texto: string; clase: string }> = {
 export class FichaAlumno implements OnInit {
   private readonly api = inject(AdminApi);
 
-  /** null = alta de alumno. */
+  /** null = alta de cliente. */
   readonly id = input<string | null>(null);
   readonly cerrar = output<void>();
   /** Se creó o modificó: el listado se recarga. */
@@ -273,7 +273,7 @@ export class FichaAlumno implements OnInit {
     op.subscribe({
       next: (r) => {
         this.guardando.set(false);
-        this.aviso.set(actual ? 'Cambios guardados.' : 'Alumno dado de alta.');
+        this.aviso.set(actual ? 'Cambios guardados.' : 'Cliente dado de alta.');
         this.cambio.emit();
         this.cargar(r.id);
       },
@@ -297,7 +297,7 @@ export class FichaAlumno implements OnInit {
     this.api.editarAlumno(f.id, { activo: !f.activo }).subscribe({
       next: () => {
         this.guardando.set(false);
-        this.aviso.set(f.activo ? 'Alumno dado de baja.' : 'Alumno reactivado.');
+        this.aviso.set(f.activo ? 'Cliente dado de baja.' : 'Cliente reactivado.');
         this.cambio.emit();
         this.cargar(f.id);
       },

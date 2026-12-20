@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  OnApplicationBootstrap,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { Permission } from './entities/permission.entity';
@@ -6,12 +10,17 @@ import { Role } from './entities/role.entity';
 import { DEFAULT_ROLES, PERMISSIONS } from './roles.constants';
 
 @Injectable()
-export class RolesService {
+export class RolesService implements OnApplicationBootstrap {
   constructor(
     @InjectRepository(Role) private readonly roles: Repository<Role>,
     @InjectRepository(Permission)
     private readonly permissions: Repository<Permission>,
   ) {}
+
+  /** Así un área o permiso nuevo existe apenas se despliega, sin correr el seed. */
+  async onApplicationBootstrap(): Promise<void> {
+    await this.syncDefaults();
+  }
 
   async findByName(name: string): Promise<Role> {
     const role = await this.roles.findOne({ where: { name } });
