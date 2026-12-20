@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DatosReservaForm } from '../reserva/reserva.models';
 
-/** id del formulario: el botón "Reservar como invitado" está en el resumen. */
+/** id del formulario: el botón "Reservar" está en el resumen. */
 export const FORM_RESERVA_ID = 'form-reserva';
 
 /** Paso 3: datos de la persona que reserva como invitada. */

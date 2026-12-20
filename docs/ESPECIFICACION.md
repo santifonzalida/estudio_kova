@@ -64,7 +64,7 @@ Al enviar, el formulario se reemplaza por **“Revisá tu correo · Reserva pend
 
 ### Resumen lateral (pasos 2 y 3)
 
-Una columna “Tu reserva” muestra categoría, servicio, duración, precio, día, horario y profesional, y se completa a medida que se elige. Su botón dice “Continuar” en el paso 2 (desactivado hasta elegir una clase) y “Reservar como invitado” en el paso 3.
+Una columna “Tu reserva” muestra categoría, servicio, duración, precio, día, horario y profesional, y se completa a medida que se elige. Su botón dice “Continuar” en el paso 2 (desactivado hasta elegir una clase) y “Reservar” en el paso 3.
 
 ## Correo y confirmación
 

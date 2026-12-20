@@ -147,7 +147,7 @@ describe('Landing', () => {
     await f.whenStable();
 
     // Enviar vacío marca los errores y no llama a la API.
-    const enviar = boton(f, 'Reservar como invitado');
+    const enviar = boton(f, 'Reservar');
     expect(enviar.getAttribute('form')).toBe('form-reserva');
     el(f).querySelector('form')!.dispatchEvent(new Event('submit'));
     await f.whenStable();
@@ -185,7 +185,8 @@ describe('Landing', () => {
     expect(el(f).textContent).toContain('Revisá tu correo');
     expect(el(f).textContent).toContain('sofia@mail.com');
     expect(el(f).textContent).toContain('martes 1/12, 06:00 hs');
-    expect(el(f).textContent).not.toContain('Reservar como invitado');
+    // Ya no está el botón para volver a enviarla.
+    expect(el(f).querySelector('button[type=submit]')).toBeNull();
   });
 
   it('muestra el error si la clase se completó mientras tanto', async () => {

@@ -47,7 +47,7 @@ export interface Eleccion {
         </button>
       } @else if (paso() === 3) {
         <button type="submit" class="btn-primario" [attr.form]="formId" [disabled]="enviando()">
-          {{ enviando() ? 'Enviando…' : 'Reservar como invitado' }}
+          {{ enviando() ? 'Enviando…' : 'Reservar' }}
         </button>
       }
     </aside>
