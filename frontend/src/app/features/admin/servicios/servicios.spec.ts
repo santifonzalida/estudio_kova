@@ -4,9 +4,9 @@ import { boton, escribir, montar, PROFESIONAL, SERVICIOS, texto } from '../testi
 import { Servicios } from './servicios';
 
 const CATEGORIAS: CategoriaAdmin[] = [
-  { id: 1, nombre: 'Pilates', orden: 0, activa: true },
-  { id: 2, nombre: 'Spa & masajes', orden: 1, activa: true },
-  { id: 3, nombre: 'Nails', orden: 2, activa: true },
+  { id: 1, nombre: 'Pilates', orden: 0, activa: true, permiteClases: true },
+  { id: 2, nombre: 'Spa & masajes', orden: 1, activa: true, permiteClases: false },
+  { id: 3, nombre: 'Nails', orden: 2, activa: true, permiteClases: false },
 ];
 const PILATES = SERVICIOS[0]!;
 
@@ -91,8 +91,9 @@ describe('Servicios', () => {
     escribir(fixture, '#s-duracion', '45');
     escribir(fixture, '#s-efectivo', '15000');
     escribir(fixture, '#s-indicaciones', 'Vení sin esmalte');
-    el(fixture).querySelectorAll<HTMLInputElement>('input[type=radio]')[1]!.click();
-    await fixture.whenStable();
+    // Fuera de Pilates no se elige el tipo: es siempre turno.
+    expect(el(fixture).querySelector('input[type=radio]')).toBeNull();
+    expect(texto(fixture)).toContain('Tipo: Turno');
     escribir(fixture, '#s-margen', '15');
     el(fixture).querySelector<HTMLInputElement>('fieldset input[type=checkbox]')!.click();
     enviar(fixture);
@@ -154,6 +155,33 @@ describe('Servicios', () => {
     req.flush({ message: 'Ya existe un servicio' }, { status: 409, statusText: 'Conflict' });
     await fixture.whenStable();
     expect(texto(fixture)).toContain('Ya existe un servicio');
+  });
+
+  it('solo Pilates permite elegir el tipo', async () => {
+    const { fixture, http } = await setup();
+    const radios = () => [...el(fixture).querySelectorAll<HTMLInputElement>('input[type=radio]')];
+    const categoria = async (i: number) => {
+      const s = el(fixture).querySelector<HTMLSelectElement>('#s-categoria')!;
+      s.selectedIndex = i; // 0 = "Elegí una categoría"
+      s.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+    expect(radios()).toEqual([]);
+
+    await categoria(1);
+    expect(radios().map((r) => r.checked)).toEqual([true, false]);
+    await categoria(2);
+    expect(radios()).toEqual([]);
+    await categoria(1);
+    expect(radios()[0]!.checked).toBe(true);
+
+    // Una clase que pasa a otra categoría se guarda como turno.
+    porLabel(fixture, 'Editar Clase de Pilates').click();
+    await fixture.whenStable();
+    await categoria(2);
+    enviar(fixture);
+    const req = http.expectOne({ method: 'PATCH', url: '/api/admin/servicios/1' });
+    expect(req.request.body).toMatchObject({ categoriaId: 2, tipo: 'TURNO' });
   });
 
   it('permite corregir el tipo', async () => {
@@ -233,7 +261,7 @@ describe('Servicios', () => {
       nueva.form!.dispatchEvent(new Event('submit'));
       const alta = http.expectOne({ method: 'POST', url: '/api/admin/categorias' });
       expect(alta.request.body).toEqual({ nombre: 'Yoga' });
-      alta.flush({ id: 4, nombre: 'Yoga', orden: 3, activa: true });
+      alta.flush({ id: 4, nombre: 'Yoga', orden: 3, activa: true, permiteClases: false });
       await fixture.whenStable();
 
       porLabel(fixture, 'Renombrar Yoga').click();
@@ -243,7 +271,7 @@ describe('Servicios', () => {
       campo.form!.dispatchEvent(new Event('submit'));
       const cambio = http.expectOne({ method: 'PATCH', url: '/api/admin/categorias/4' });
       expect(cambio.request.body).toEqual({ nombre: 'Movimiento' });
-      cambio.flush({ id: 4, nombre: 'Movimiento', orden: 3, activa: true });
+      cambio.flush({ id: 4, nombre: 'Movimiento', orden: 3, activa: true, permiteClases: false });
       await fixture.whenStable();
 
       expect(porLabel(fixture, 'Bajar Movimiento').disabled).toBe(true);

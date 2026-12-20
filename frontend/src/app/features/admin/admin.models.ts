@@ -122,6 +122,8 @@ export interface CategoriaAdmin {
   nombre: string;
   orden: number;
   activa: boolean;
+  /** Solo Pilates: en las demás, los servicios son siempre turnos. */
+  permiteClases: boolean;
 }
 
 export interface ProfesionalAdmin {

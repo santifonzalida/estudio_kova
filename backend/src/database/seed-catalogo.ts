@@ -35,7 +35,13 @@ export async function seedCatalogo(ds: DataSource): Promise<string[]> {
 
   for (const [orden, nombre] of CATEGORIAS_BASE.entries()) {
     if (!(await categorias.existsBy({ nombre }))) {
-      await categorias.save(categorias.create({ nombre, orden }));
+      await categorias.save(
+        categorias.create({
+          nombre,
+          orden,
+          permiteClases: nombre === 'Pilates',
+        }),
+      );
       creados.push(`categoría ${nombre}`);
     }
   }

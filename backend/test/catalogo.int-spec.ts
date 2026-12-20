@@ -85,7 +85,7 @@ describe('Servicios y categorías (integración HTTP)', () => {
     notificador.reset();
     ({ id: categoriaId } = await ds
       .getRepository(Categoria)
-      .save({ nombre: 'Movimiento', orden: 0 }));
+      .save({ nombre: 'Movimiento', orden: 0, permiteClases: true }));
   });
 
   describe('alta', () => {
@@ -140,7 +140,7 @@ describe('Servicios y categorías (integración HTTP)', () => {
       const otra = (
         await api('post', 'admin/categorias', { nombre: 'Otra' }).expect(201)
       ).body;
-      await crear({ categoriaId: otra.id });
+      await crear({ categoriaId: otra.id, tipo: 'TURNO' });
       await api('post', 'admin/categorias', { nombre: 'otra' }).expect(409);
     });
 
@@ -155,7 +155,11 @@ describe('Servicios y categorías (integración HTTP)', () => {
       expect(cat.orden).toBe(1);
 
       // Al cambiar de categoría también.
-      const c = await crear({ nombre: 'C', categoriaId: cat.id });
+      const c = await crear({
+        nombre: 'C',
+        categoriaId: cat.id,
+        tipo: 'TURNO',
+      });
       const movido = await api('patch', `admin/servicios/${c.id}`, {
         categoriaId,
       }).expect(200);
@@ -175,6 +179,35 @@ describe('Servicios y categorías (integración HTTP)', () => {
 
     await api('put', 'admin/categorias/orden', { ids: [b, c] }).expect(409);
     await api('put', 'admin/categorias/orden', { ids: [b, b, c] }).expect(400);
+  });
+
+  it('solo admite clases en las categorías que las permiten', async () => {
+    const spa = (
+      await api('post', 'admin/categorias', { nombre: 'Spa' }).expect(201)
+    ).body;
+    expect(spa.permiteClases).toBe(false);
+
+    const res = await api(
+      'post',
+      'admin/servicios',
+      datos({ categoriaId: spa.id }),
+    ).expect(400);
+    expect(res.body.message).toContain('Spa solo pueden ser de tipo turno');
+
+    const turno = await crear({ categoriaId: spa.id, tipo: 'TURNO' });
+    await api('patch', `admin/servicios/${turno.id}`, {
+      tipo: 'CLASE',
+    }).expect(400);
+
+    // Una clase no puede pasar a Spa, salvo que también cambie a turno.
+    const clase = await crear({ nombre: 'Stretching' });
+    const mover = (extra = {}) =>
+      api('patch', `admin/servicios/${clase.id}`, {
+        categoriaId: spa.id,
+        ...extra,
+      });
+    await mover().expect(400);
+    await mover({ tipo: 'TURNO' }).expect(200);
   });
 
   describe('edición', () => {

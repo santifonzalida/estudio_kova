@@ -191,7 +191,7 @@ export class CatalogoService {
 
   async crearServicio(dto: CreateServicioDto): Promise<Servicio> {
     const { profesionalIds, ...datos } = dto;
-    await this.validarCategoria(dto.categoriaId);
+    await this.validarCategoria(dto.categoriaId, dto.tipo);
     const orden = dto.orden ?? (await this.siguienteOrden(dto.categoriaId));
 
     const id = await this.guardarUnico(
@@ -213,8 +213,11 @@ export class CatalogoService {
     dto: UpdateServicioDto,
   ): Promise<Servicio> {
     const servicio = await this.buscarServicio(id);
-    if (dto.categoriaId !== undefined) {
-      await this.validarCategoria(dto.categoriaId);
+    if (dto.categoriaId !== undefined || dto.tipo !== undefined) {
+      await this.validarCategoria(
+        dto.categoriaId ?? servicio.categoriaId,
+        dto.tipo ?? servicio.tipo,
+      );
     }
     const cambiaTipo = dto.tipo !== undefined && dto.tipo !== servicio.tipo;
     if (cambiaTipo) await this.exigirSinAgenda(servicio);
@@ -348,9 +351,16 @@ export class CatalogoService {
       );
   }
 
-  private async validarCategoria(id: number): Promise<void> {
-    if (!(await this.categorias.existsBy({ id }))) {
-      throw new BadRequestException('La categoría no existe');
+  private async validarCategoria(
+    id: number,
+    tipo: TipoServicio,
+  ): Promise<void> {
+    const categoria = await this.categorias.findOneBy({ id });
+    if (!categoria) throw new BadRequestException('La categoría no existe');
+    if (tipo === TipoServicio.CLASE && !categoria.permiteClases) {
+      throw new BadRequestException(
+        `Los servicios de ${categoria.nombre} solo pueden ser de tipo turno`,
+      );
     }
   }
 

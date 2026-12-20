@@ -23,6 +23,13 @@ export class Categoria {
   @Column({ default: true })
   activa: boolean;
 
+  /**
+   * Si sus servicios pueden ser de tipo CLASE. Solo Pilates: en las demás son
+   * siempre TURNO. Es una columna para no depender del nombre, que se edita.
+   */
+  @Column({ name: 'permite_clases', default: false })
+  permiteClases: boolean;
+
   @OneToMany(() => Servicio, (s) => s.categoria)
   servicios: Servicio[];
 }

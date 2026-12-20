@@ -7,6 +7,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -75,28 +76,34 @@ const entero = (min: number, max: number) => [
         }
       </div>
 
-      <fieldset class="m-0 flex flex-col gap-2.5 border-0 p-0">
-        <legend class="mb-2 text-sm font-medium">Tipo</legend>
-        @for (t of tipos; track t.valor) {
-          <label class="flex items-start gap-2.5 text-sm">
-            <input
-              type="radio"
-              class="mt-0.5 size-[18px] flex-none accent-acento"
-              formControlName="tipo"
-              [value]="t.valor"
-            />
-            <span class="flex flex-col">
-              <strong class="font-medium">{{ t.label }}</strong>
-              <span class="text-[13px] text-texto-2">{{ t.ayuda }}</span>
-            </span>
-          </label>
-        }
-        @if (s) {
-          <span class="text-[13px] text-texto-2"
-            >Para cambiarlo, el servicio no puede tener clases ni turnos por venir.</span
-          >
-        }
-      </fieldset>
+      @if (permiteClases()) {
+        <fieldset class="m-0 flex flex-col gap-2.5 border-0 p-0">
+          <legend class="mb-2 text-sm font-medium">Tipo</legend>
+          @for (t of tipos; track t.valor) {
+            <label class="flex items-start gap-2.5 text-sm">
+              <input
+                type="radio"
+                class="mt-0.5 size-[18px] flex-none accent-acento"
+                formControlName="tipo"
+                [value]="t.valor"
+              />
+              <span class="flex flex-col">
+                <strong class="font-medium">{{ t.label }}</strong>
+                <span class="text-[13px] text-texto-2">{{ t.ayuda }}</span>
+              </span>
+            </label>
+          }
+          @if (s) {
+            <span class="text-[13px] text-texto-2"
+              >Para cambiarlo, el servicio no puede tener clases ni turnos por venir.</span
+            >
+          }
+        </fieldset>
+      } @else if (categoriaId() !== null) {
+        <p class="m-0 text-sm text-texto-2">
+          Tipo: <strong class="text-texto">Turno</strong>. {{ tipos[1]!.ayuda }}
+        </p>
+      }
 
       <div class="flex flex-col gap-1.5">
         <label for="s-duracion" class="text-sm font-medium">Duración (minutos)</label>
@@ -313,7 +320,7 @@ export class FormServicio {
       Validators.maxLength(150),
     ]),
     categoriaId: [null as number | null, Validators.required],
-    tipo: this.fb.nonNullable.control<TipoServicio>('CLASE'),
+    tipo: this.fb.nonNullable.control<TipoServicio>('TURNO'),
     duracionMin: [
       60 as number | null,
       [Validators.required, Validators.min(5), Validators.max(600), Validators.pattern(/^\d+$/)],
@@ -331,6 +338,11 @@ export class FormServicio {
   private readonly tipo = toSignal(this.form.controls.tipo.valueChanges, {
     initialValue: this.form.controls.tipo.value,
   });
+  protected readonly categoriaId = toSignal(this.form.controls.categoriaId.valueChanges, {
+    initialValue: null,
+  });
+  /** En las demás categorías el tipo no se elige: es siempre turno. */
+  protected readonly permiteClases = computed(() => this.admiteClases(this.categoriaId()));
   protected readonly esTurno = computed(() => this.tipo() === 'TURNO');
 
   /** Activos, más los inactivos que ya estaban asignados. */
@@ -339,6 +351,13 @@ export class FormServicio {
   );
 
   constructor() {
+    this.form.controls.categoriaId.valueChanges.subscribe((id) =>
+      untracked(() =>
+        this.form.controls.tipo.setValue(
+          this.admiteClases(id) ? (this.edicion().servicio?.tipo ?? 'CLASE') : 'TURNO',
+        ),
+      ),
+    );
     // Cada vez que la página pide otra edición, se vuelve a cargar el formulario.
     effect(() => {
       const { servicio: s, categoriaId } = this.edicion();
@@ -346,7 +365,7 @@ export class FormServicio {
       this.form.reset({
         nombre: s?.nombre ?? '',
         categoriaId: s?.categoria.id ?? categoriaId,
-        tipo: s?.tipo ?? 'CLASE',
+        tipo: s?.tipo ?? (untracked(() => this.admiteClases(categoriaId)) ? 'CLASE' : 'TURNO'),
         duracionMin: s?.duracionMin ?? 60,
         margenMin: s?.margenMin ?? 0,
         anticipacionMinHoras: s?.anticipacionMinHoras ?? 2,
@@ -359,6 +378,10 @@ export class FormServicio {
       });
       this.elegidos.set(new Set(s?.profesionales.map((p) => p.id)));
     });
+  }
+
+  private admiteClases(categoriaId: number | null): boolean {
+    return this.categorias().some((c) => c.id === categoriaId && c.permiteClases);
   }
 
   protected invalido(campo: keyof typeof this.form.controls): boolean {
