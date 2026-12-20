@@ -13,6 +13,7 @@ import {
 import { mensajeError } from '../../reserva/errores';
 import { AdminApi } from '../admin-api.service';
 import { ClaseDetalle, ClaseResumen, ProfesionalAdmin, ServicioAdmin } from '../admin.models';
+import { DatosClase } from './datos-clase';
 import { DetalleClase } from './detalle-clase';
 import { FormClase } from './form-clase';
 
@@ -21,13 +22,13 @@ function semanaInicial(hoy: string): string {
   return sumarDias(lunes, 6) === hoy ? sumarDias(hoy, 1) : lunes;
 }
 
-type Panel = { modo: 'vacio' | 'detalle' | 'nueva' | 'editar' };
+type Panel = { modo: 'vacio' | 'detalle' | 'nueva' | 'editar' | 'datos' };
 
 @Component({
   selector: 'app-calendario',
   // Las secciones de la página se separan entre sí (el host es el contenedor).
   host: { class: 'flex flex-col gap-6' },
-  imports: [DetalleClase, FormClase],
+  imports: [DatosClase, DetalleClase, FormClase],
   template: `
     <div class="flex flex-wrap items-center justify-between gap-4">
       <h1 class="titulo-panel">Calendario de clases</h1>
@@ -92,6 +93,9 @@ type Panel = { modo: 'vacio' | 'detalle' | 'nueva' | 'editar' };
             <option [value]="p.id">{{ p.nombre }}</option>
           }
         </select>
+        <button type="button" class="btn-panel-secundario" (click)="abrirDatos()">
+          Datos de la clase
+        </button>
         <button type="button" class="btn-panel" (click)="nueva()">+ Nueva clase</button>
       </div>
     </div>
@@ -184,6 +188,17 @@ type Panel = { modo: 'vacio' | 'detalle' | 'nueva' | 'editar' };
               (guardada)="guardada($event)"
               (cancelar)="cerrarForm()"
             />
+          }
+          @case ('datos') {
+            @if (datosClase(); as c) {
+              <app-datos-clase
+                [clase]="c"
+                (guardada)="datosGuardados($event)"
+                (cancelar)="cerrarForm()"
+              />
+            } @else {
+              <p class="m-0 text-texto-2" role="status">Cargando…</p>
+            }
           }
           @case ('editar') {
             @if (detalle(); as d) {
@@ -298,6 +313,29 @@ export class Calendario {
     this.detalle.set(null);
     this.panel.set({ modo: 'detalle' });
     this.cargarDetalle(id);
+  }
+
+  /** El servicio de la clase de Pilates, para "Datos de la clase". */
+  protected readonly datosClase = signal<ServicioAdmin | null>(null);
+
+  protected abrirDatos(): void {
+    this.aviso.set(null);
+    this.datosClase.set(null);
+    this.panel.set({ modo: 'datos' });
+    this.api.clasePilates().subscribe({
+      next: (c) => this.datosClase.set(c),
+      error: (e) => {
+        this.cerrarForm();
+        this.error.set(mensajeError(e));
+      },
+    });
+  }
+
+  protected datosGuardados(c: ServicioAdmin): void {
+    // "Nueva clase" propone la duración nueva.
+    this.servicios.update((l) => l.map((s) => (s.id === c.id ? c : s)));
+    this.aviso.set('Datos de la clase guardados. Ya se ven así en el sitio.');
+    this.cerrarForm();
   }
 
   protected nueva(): void {

@@ -43,6 +43,44 @@ describe('Profesionales', () => {
     expect(texto(fixture)).toContain('Paula Herrera');
   });
 
+  it('Pilates es una sola casilla: "Instructor de pilates"', async () => {
+    const yoga = { ...SERVICIOS[0]!, id: 3, nombre: 'Clase de Yoga' };
+    const r = montar(Profesionales);
+    r.http.expectOne('/api/admin/profesionales').flush([PROFESIONAL]);
+    r.http.expectOne('/api/admin/servicios').flush([...SERVICIOS, yoga]);
+    const { fixture, http } = r;
+    await fixture.whenStable();
+    // La tarjeta lo dice igual.
+    expect(texto(fixture)).toContain('Instructor de pilates');
+
+    const etiquetas = () =>
+      [...fixture.nativeElement.querySelectorAll('fieldset label')].map((l: Element) =>
+        l.textContent!.trim(),
+      );
+    expect(etiquetas()).toEqual(['Instructor de pilates', 'Masaje relajante']);
+
+    escribir(fixture, '#p-nombre', 'Sol Díaz');
+    (fixture.nativeElement.querySelector('fieldset input') as HTMLInputElement).click();
+    await fixture.whenStable();
+    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
+    const req = http.expectOne({ method: 'POST', url: '/api/admin/profesionales' });
+    // Marca todas las clases de Pilates.
+    expect(req.request.body.servicioIds).toEqual([1, 3]);
+  });
+
+  it('al editar, desmarcar "Instructor de pilates" le saca las clases', async () => {
+    const { fixture, http } = await setup();
+    boton(fixture, 'Editar').click();
+    await fixture.whenStable();
+    const instructor = fixture.nativeElement.querySelector('fieldset input') as HTMLInputElement;
+    expect(instructor.checked).toBe(true);
+    instructor.click();
+    await fixture.whenStable();
+    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
+    const req = http.expectOne({ method: 'PATCH', url: '/api/admin/profesionales/5' });
+    expect(req.request.body.servicioIds).toEqual([]);
+  });
+
   it('el interruptor cambia Activo/Inactivo', async () => {
     const { fixture, http } = await setup();
     boton(fixture, 'Activo').click();

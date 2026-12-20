@@ -22,7 +22,7 @@ import {
         {{ clase() ? 'Editar clase' : 'Nueva clase' }}
       </h2>
 
-      @if (!clase()) {
+      @if (!clase() && serviciosClase().length > 1) {
         <div class="flex flex-col gap-1.5">
           <label for="n-tipo" class="text-sm font-medium">Tipo de clase</label>
           <select id="n-tipo" class="campo" formControlName="servicioId">
@@ -31,26 +31,26 @@ import {
             }
           </select>
         </div>
-      } @else {
+      } @else if (clase()) {
         <p class="m-0 text-[15px] font-semibold">{{ clase()!.servicio }}</p>
       }
 
       <div class="flex flex-col gap-1.5">
-        <label for="n-prof" class="text-sm font-medium">Profesional</label>
+        <label for="n-prof" class="text-sm font-medium">Instructor</label>
         <select
           id="n-prof"
           class="campo"
           formControlName="profesionalId"
           [attr.aria-invalid]="invalido('profesionalId')"
         >
-          <option [ngValue]="null" disabled>Elegí un profesional</option>
+          <option [ngValue]="null" disabled>Elegí un instructor</option>
           @for (p of profesionalesDelServicio(); track p.id) {
             <option [ngValue]="p.id">{{ p.nombre }}</option>
           }
         </select>
         @if (profesionalesDelServicio().length === 0) {
           <span class="text-[13px] text-texto-2">
-            Ningún profesional activo dicta este servicio. Asignáselo en Servicios.
+            No hay instructores activos. Marcá "Instructor de pilates" en Profesionales.
           </span>
         }
       </div>

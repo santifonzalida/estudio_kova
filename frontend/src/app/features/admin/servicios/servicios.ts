@@ -189,9 +189,6 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
                             duracion(s.duracionMin)
                           }}</span>
                         </div>
-                        <span class="etiqueta etiqueta-neutra">{{
-                          s.tipo === 'CLASE' ? 'Clase' : 'Turno'
-                        }}</span>
                       </div>
                       <div class="flex flex-col gap-0.5 text-[13px] text-texto-3">
                         @if (s.precioEfectivo === null && s.precioTransferencia === null) {
@@ -285,6 +282,11 @@ export class Servicios {
 
   protected readonly servicios = signal<ServicioAdmin[]>([]);
   protected readonly categorias = signal<CategoriaAdmin[]>([]);
+  /**
+   * Las que admiten clases (Pilates) no se muestran: la clase se maneja desde
+   * el Calendario de clases y sus instructores, desde Profesionales.
+   */
+  private readonly ocultas = signal<CategoriaAdmin[]>([]);
   protected readonly profesionales = signal<ProfesionalAdmin[]>([]);
   protected readonly cargado = signal(false);
   protected readonly ocupado = signal(false);
@@ -327,8 +329,10 @@ export class Servicios {
       p: this.api.profesionales(),
     }).subscribe({
       next: ({ s, c, p }) => {
-        this.servicios.set(s);
-        this.categorias.set(c);
+        const ocultas = new Set(c.filter((x) => x.permiteClases).map((x) => x.id));
+        this.servicios.set(s.filter((x) => !ocultas.has(x.categoria.id)));
+        this.ocultas.set(c.filter((x) => ocultas.has(x.id)));
+        this.categorias.set(c.filter((x) => !ocultas.has(x.id)));
         this.profesionales.set(p);
         this.cargado.set(true);
       },
@@ -370,13 +374,7 @@ export class Servicios {
     // Que se vea lo que se acaba de guardar.
     this.contraidas.update((l) => l.filter((id) => id !== s.categoria.id));
     this.edicion.set({ servicio: null, categoriaId: null });
-    this.aviso.set(
-      !nuevo
-        ? 'Cambios guardados.'
-        : s.tipo === 'CLASE'
-          ? `${s.nombre} ya está creado. Ahora podés cargar sus clases en el calendario.`
-          : `${s.nombre} ya está creado.`,
-    );
+    this.aviso.set(nuevo ? `${s.nombre} ya está creado.` : 'Cambios guardados.');
   }
 
   /** Desactivar avisa antes qué sigue en pie; activar es directo. */
@@ -478,7 +476,11 @@ export class Servicios {
     const ids = this.categorias().map((x) => x.id);
     const i = ids.indexOf(c.id);
     [ids[i], ids[i + paso]] = [ids[i + paso]!, ids[i]!];
-    this.ejecutar(this.api.ordenarCategorias(ids), (l) => this.categorias.set(l));
+    // El backend pide la lista completa: las ocultas (Pilates) quedan primeras.
+    const ocultas = this.ocultas().map((x) => x.id);
+    this.ejecutar(this.api.ordenarCategorias([...ocultas, ...ids]), (l) =>
+      this.categorias.set(l.filter((x) => !ocultas.includes(x.id))),
+    );
   }
 
   private actualizarCategoria(c: CategoriaAdmin): void {

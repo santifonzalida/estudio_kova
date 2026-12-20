@@ -14,6 +14,7 @@ import { CatalogoService } from './catalogo.service';
 import {
   CreateCategoriaDto,
   CreateServicioDto,
+  DatosClasePilatesDto,
   OrdenarCategoriasDto,
   UpdateCategoriaDto,
   UpdateServicioDto,
@@ -98,5 +99,19 @@ export class CatalogoAdminController {
     @Body() dto: UpdateServicioDto,
   ) {
     return this.catalogo.actualizarServicio(id, dto);
+  }
+
+  // ---------- La clase de Pilates (área Pilates) ----------
+
+  @RequirePermissions(PERMISSIONS.CLASES_READ)
+  @Get('pilates/clase')
+  clasePilates() {
+    return this.catalogo.clasePilates();
+  }
+
+  @RequirePermissions(PERMISSIONS.CLASES_WRITE)
+  @Patch('pilates/clase')
+  editarClasePilates(@Body() dto: DatosClasePilatesDto) {
+    return this.catalogo.editarClasePilates(dto);
   }
 }

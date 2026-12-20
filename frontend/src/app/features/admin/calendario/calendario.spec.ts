@@ -62,6 +62,8 @@ describe('Calendario', () => {
     await setup();
     boton(fixture, '+ Nueva clase').click();
     await fixture.whenStable();
+    // Con una sola clase de Pilates no se elige el tipo.
+    expect(fixture.nativeElement.querySelector('#n-tipo')).toBeNull();
 
     const prof = fixture.nativeElement.querySelector('#n-prof') as HTMLSelectElement;
     prof.selectedIndex = 1; // Lucía (la única que dicta Pilates)
@@ -109,7 +111,7 @@ describe('Calendario', () => {
     el('form').dispatchEvent(new Event('submit'));
     await fixture.whenStable();
     http.expectNone({ method: 'POST', url: '/api/admin/clases' });
-    expect(texto(fixture)).toContain('Ningún profesional activo dicta este servicio');
+    expect(texto(fixture)).toContain('No hay instructores activos');
   });
 
   it('agrega un alumno a la clase', async () => {
@@ -161,6 +163,54 @@ describe('Calendario', () => {
     await fixture.whenStable();
     expect(texto(fixture)).toContain('Clase cancelada');
     confirmar.mockRestore();
+  });
+
+  it('edita los datos de la clase que se ven en el sitio', async () => {
+    await setup();
+    boton(fixture, 'Datos de la clase').click();
+    http.expectOne('/api/admin/pilates/clase').flush(SERVICIOS[0]);
+    await fixture.whenStable();
+    const campo = (id: string) =>
+      fixture.nativeElement.querySelector(id) as HTMLInputElement | HTMLTextAreaElement;
+    expect(campo('#d-nombre').value).toBe('Clase de Pilates');
+    expect(campo('#d-duracion').value).toBe('50');
+
+    escribir(fixture, '#d-efectivo', '12000');
+    escribir(fixture, '#d-desc', ' Grupos reducidos ');
+    escribir(fixture, '#d-indicaciones', '  ');
+    fixture.nativeElement.querySelector('app-datos-clase form').dispatchEvent(new Event('submit'));
+    const req = http.expectOne({ method: 'PATCH', url: '/api/admin/pilates/clase' });
+    expect(req.request.body).toEqual({
+      nombre: 'Clase de Pilates',
+      duracionMin: 50,
+      precioEfectivo: 12000,
+      precioTransferencia: null,
+      descripcion: 'Grupos reducidos',
+      descripcionLarga: '',
+      incluye: null,
+      indicaciones: null,
+    });
+    req.flush({ ...SERVICIOS[0], duracionMin: 55, precioEfectivo: 12000 });
+    await fixture.whenStable();
+    expect(texto(fixture)).toContain('Datos de la clase guardados');
+
+    // "Nueva clase" ya propone la duración nueva.
+    boton(fixture, '+ Nueva clase').click();
+    await fixture.whenStable();
+    expect(campo('#n-dur').value).toBe('55');
+  });
+
+  it('valida los datos de la clase antes de guardar', async () => {
+    await setup();
+    boton(fixture, 'Datos de la clase').click();
+    http.expectOne('/api/admin/pilates/clase').flush(SERVICIOS[0]);
+    await fixture.whenStable();
+    escribir(fixture, '#d-nombre', '  ');
+    escribir(fixture, '#d-efectivo', '-5');
+    fixture.nativeElement.querySelector('app-datos-clase form').dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    http.expectNone({ method: 'PATCH', url: '/api/admin/pilates/clase' });
+    expect(texto(fixture)).toContain('Revisá los datos marcados.');
   });
 
   it('es solo de clases: el filtro ofrece a quienes las dan', async () => {

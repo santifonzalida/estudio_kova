@@ -7,6 +7,7 @@ import {
   CambiosClase,
   AgendaDia,
   CategoriaAdmin,
+  DatosClasePilates,
   ClaseDetalle,
   ClaseResumen,
   ClienteAdmin,
@@ -76,6 +77,15 @@ export class AdminApi {
 
   agregarAlumno(claseId: number, datos: DatosAlumno): Observable<ReservaAdmin> {
     return this.http.post<ReservaAdmin>(`${API}/clases/${claseId}/reservas`, datos);
+  }
+
+  /** La clase de Pilates: sus datos son los que se muestran en el sitio. */
+  clasePilates(): Observable<ServicioAdmin> {
+    return this.http.get<ServicioAdmin>(`${API}/pilates/clase`);
+  }
+
+  editarClasePilates(datos: DatosClasePilates): Observable<ServicioAdmin> {
+    return this.http.patch<ServicioAdmin>(`${API}/pilates/clase`, datos);
   }
 
   // ---------- Turnos ----------

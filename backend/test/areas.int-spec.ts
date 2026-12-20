@@ -270,6 +270,44 @@ describe('Áreas, usuarios y agenda (integración HTTP)', () => {
       await pil.get('admin/reservas').expect(403);
     });
 
+    it('el área Pilates edita los datos de la clase que se ven en el sitio', async () => {
+      await escenario();
+      await usuario('PILATES');
+      await usuario('TURNOS');
+      const pil = como((await login(`pilates${DOMINIO}`)).accessToken);
+      const tur = como((await login(`turnos${DOMINIO}`)).accessToken);
+
+      expect(
+        (await pil.get('admin/pilates/clase').expect(200)).body,
+      ).toMatchObject({
+        nombre: 'Clase de Pilates',
+        tipo: 'CLASE',
+      });
+      const r = await pil
+        .patch('admin/pilates/clase', {
+          precioEfectivo: 12000,
+          descripcion: ' Grupos de hasta 6 personas ',
+          indicaciones: '',
+        })
+        .expect(200);
+      expect(r.body).toMatchObject({
+        precioEfectivo: 12000,
+        descripcion: 'Grupos de hasta 6 personas',
+        indicaciones: null,
+        tipo: 'CLASE',
+      });
+      // Ni el tipo ni la categoría se cambian desde acá.
+      await pil.patch('admin/pilates/clase', { tipo: 'TURNO' }).expect(400);
+      await tur.get('admin/pilates/clase').expect(403);
+      await tur.patch('admin/pilates/clase', { precioEfectivo: 1 }).expect(403);
+
+      const sitio = await http().get('/api/public/categorias').expect(200);
+      const pilates = sitio.body.find(
+        (c: { nombre: string }) => c.nombre === 'Pilates',
+      );
+      expect(pilates.servicios[0].precioEfectivo).toBe(12000);
+    });
+
     it('la agenda del día muestra turnos, clases, bloqueos y libres', async () => {
       const { lucia } = await escenario();
       await app.get(AgendaService).crearBloqueo({

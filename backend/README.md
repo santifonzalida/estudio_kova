@@ -10,7 +10,7 @@ Cómo levantarla: [README de la raíz](../README.md#puesta-en-marcha) · Cómo e
 | --- | --- | --- |
 | `auth/` | Login, refresh token rotativo, logout, cambio de contraseña y guards globales. | `/auth/*` |
 | `users/`, `roles/` | Usuarios del panel, su área (rol) y los permisos de cada una. | `/admin/usuarios` |
-| `catalogo/` | Categorías y servicios. | `/public/categorias`, `/admin/categorias`, `/admin/servicios` |
+| `catalogo/` | Categorías y servicios; los datos de la clase de Pilates. | `/public/categorias`, `/admin/categorias`, `/admin/servicios`, `/admin/pilates/clase` |
 | `profesionales/` | Profesionales y qué servicios realizan. | `/public/profesionales`, `/admin/profesionales` |
 | `clases/` | Clases sueltas y series semanales; cron que genera las próximas semanas. | `/public/clases`, `/admin/clases` |
 | `agenda/` | Turnos: horarios de cada profesional, bloqueos y cálculo de horarios libres. | `/public/turnos`, `/admin/turnos/disponibles`, `/admin/profesionales/:id/horarios`, `/admin/bloqueos` |

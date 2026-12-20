@@ -174,6 +174,19 @@ export interface ServicioForm {
   activo?: boolean;
 }
 
+/** Datos de la clase de Pilates que se ven en el sitio (se editan en el Calendario de clases). */
+export type DatosClasePilates = Pick<
+  ServicioForm,
+  | 'nombre'
+  | 'duracionMin'
+  | 'precioEfectivo'
+  | 'precioTransferencia'
+  | 'descripcion'
+  | 'descripcionLarga'
+  | 'incluye'
+  | 'indicaciones'
+>;
+
 /** Lo que sigue en pie si se desactiva un servicio. */
 export interface ImpactoDesactivar {
   clasesFuturas: number;

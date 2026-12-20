@@ -41,7 +41,7 @@ erDiagram
 ```
 
 - **`servicios.tipo`:** `CLASE` (Pilates: horario fijo y cupo para varias personas) o `TURNO` (estética: una persona con una profesional). En el sitio, el paso 2 de la reserva cambia según el tipo. Se puede corregir al editar el servicio si no tiene clases ni reservas por venir; al hacerlo, sus series semanales se desactivan.
-- **`categorias.permite_clases`:** solo Pilates. En las demás categorías, los servicios son siempre de tipo `TURNO`.
+- **`categorias.permite_clases`:** solo Pilates. En las demás categorías, los servicios son siempre de tipo `TURNO`. Pilates tiene un único servicio `CLASE`, "Clase de Pilates", que crea la migración `ClaseDePilates`; ver [0015](decisiones/0015-una-sola-clase-de-pilates.md).
 - **`servicios`:** el nombre no se repite dentro de una categoría, sin distinguir mayúsculas. No se borran: se desactivan, y sus clases y reservas se mantienen ([0012](decisiones/0012-desactivar-servicios-sin-cancelar.md)).
 - **`series_clase`:** una clase que se repite todas las semanas, con su día, hora y vigencia. No se reserva directamente: genera filas en `clases`, que es lo que se reserva.
 - **`horarios_profesional` y `bloqueos`:** cuándo atiende turnos cada profesional y los períodos en que no (un bloqueo sin profesional vale para todo el estudio). No condicionan las clases.

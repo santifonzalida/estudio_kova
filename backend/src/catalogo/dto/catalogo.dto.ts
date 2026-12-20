@@ -1,4 +1,4 @@
-import { PartialType } from '@nestjs/mapped-types';
+import { PartialType, PickType } from '@nestjs/mapped-types';
 import {
   ArrayUnique,
   IsArray,
@@ -138,3 +138,19 @@ export class CreateServicioDto {
 export class UpdateServicioDto extends PartialType(CreateServicioDto, {
   skipNullProperties: false,
 }) {}
+
+/**
+ * Datos de la clase de Pilates que se muestran en el sitio. Los edita el área
+ * Pilates desde el Calendario de clases: el tipo, la categoría y quiénes la
+ * dan no se tocan acá (los instructores se marcan en Profesionales).
+ */
+export class DatosClasePilatesDto extends PickType(UpdateServicioDto, [
+  'nombre',
+  'duracionMin',
+  'precioEfectivo',
+  'precioTransferencia',
+  'descripcion',
+  'descripcionLarga',
+  'incluye',
+  'indicaciones',
+] as const) {}

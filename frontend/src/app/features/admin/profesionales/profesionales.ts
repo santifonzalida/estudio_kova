@@ -155,6 +155,20 @@ import { AgendaDialogo } from './agenda-dialogo';
           </div>
           <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
             <legend class="mb-2 text-sm font-medium">Servicios que realiza</legend>
+            @if (clasesPilates().length) {
+              <span class="text-xs font-semibold tracking-[0.05em] text-texto-2 uppercase"
+                >Pilates</span
+              >
+              <label class="flex items-center gap-2.5 text-sm">
+                <input
+                  type="checkbox"
+                  class="size-[18px] accent-acento"
+                  [checked]="esInstructor()"
+                  (change)="alternarInstructor()"
+                />
+                Instructor de pilates
+              </label>
+            }
             @for (g of serviciosPorCategoria(); track g.categoria) {
               <span class="text-xs font-semibold tracking-[0.05em] text-texto-2 uppercase">{{
                 g.categoria
@@ -233,9 +247,19 @@ export class Profesionales {
     mostrarEnSitio: [true],
   });
 
+  /** Las clases de Pilates: se eligen todas juntas con "Instructor de pilates". */
+  protected readonly clasesPilates = computed(() =>
+    this.servicios().filter((s) => s.tipo === 'CLASE'),
+  );
+  protected readonly esInstructor = computed(() =>
+    this.clasesPilates().some((s) => this.elegidos().has(s.id)),
+  );
+
+  /** Los turnos, por categoría. */
   protected readonly serviciosPorCategoria = computed(() => {
     const grupos = new Map<string, ServicioAdmin[]>();
     for (const s of this.servicios()) {
+      if (s.tipo === 'CLASE') continue;
       if (!s.activo && !this.elegidos().has(s.id)) continue;
       const lista = grupos.get(s.categoria.nombre) ?? [];
       lista.push(s);
@@ -256,7 +280,25 @@ export class Profesionales {
   }
 
   protected serviciosDe(p: ProfesionalAdmin): string {
-    return p.servicios.map((s) => s.nombre).join(' · ');
+    const clases = new Set(this.clasesPilates().map((s) => s.id));
+    const turnos = p.servicios.filter((s) => !clases.has(s.id)).map((s) => s.nombre);
+    return [
+      ...(p.servicios.some((s) => clases.has(s.id)) ? ['Instructor de pilates'] : []),
+      ...turnos,
+    ].join(' · ');
+  }
+
+  protected alternarInstructor(): void {
+    const ids = this.clasesPilates().map((s) => s.id);
+    const marcar = !this.esInstructor();
+    this.elegidos.update((s) => {
+      const n = new Set(s);
+      for (const id of ids) {
+        if (marcar) n.add(id);
+        else n.delete(id);
+      }
+      return n;
+    });
   }
 
   protected invalido(campo: 'nombre' | 'email'): boolean {

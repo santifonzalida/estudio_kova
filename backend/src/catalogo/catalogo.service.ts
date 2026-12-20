@@ -23,6 +23,7 @@ import { EstadoReserva, Reserva } from '../reservas/entities/reserva.entity';
 import {
   CreateCategoriaDto,
   CreateServicioDto,
+  DatosClasePilatesDto,
   UpdateCategoriaDto,
   UpdateServicioDto,
 } from './dto/catalogo.dto';
@@ -187,6 +188,24 @@ export class CatalogoService {
     });
     if (!servicio) throw new NotFoundException('Servicio no encontrado');
     return servicio;
+  }
+
+  /**
+   * La clase de Pilates: el servicio de tipo CLASE (hay uno solo; lo crea la
+   * migración ClaseDePilates). Si hubiera más, la primera según el orden.
+   */
+  async clasePilates(): Promise<Servicio> {
+    const [clase] = await this.servicios.find({
+      where: { tipo: TipoServicio.CLASE },
+      order: { orden: 'ASC', id: 'ASC' },
+      take: 1,
+    });
+    if (!clase) throw new NotFoundException('No hay una clase de Pilates');
+    return this.buscarServicio(clase.id);
+  }
+
+  async editarClasePilates(dto: DatosClasePilatesDto): Promise<Servicio> {
+    return this.actualizarServicio((await this.clasePilates()).id, dto);
   }
 
   async crearServicio(dto: CreateServicioDto): Promise<Servicio> {
