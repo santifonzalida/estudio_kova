@@ -50,6 +50,12 @@ function clase(id: number, hora: string, libres: number): ClaseDisponible {
 }
 
 describe('Landing', () => {
+  // Un miércoles: los domingos no se muestran, y lo de "hoy" no aparecería.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-02T12:00:00Z') });
+  });
+  afterEach(() => vi.useRealTimers());
+
   let http: HttpTestingController;
 
   async function setup() {
