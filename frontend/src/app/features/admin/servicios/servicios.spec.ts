@@ -40,6 +40,49 @@ describe('Servicios', () => {
     expect(titulos(fixture)).toEqual(['Spa & masajes']);
   });
 
+  it('las categorías empiezan expandidas y se contraen de a una o todas', async () => {
+    const { fixture } = await setup();
+    const visibles = () =>
+      [...el(fixture).querySelectorAll('article h3')].map((h) => h.textContent!.trim());
+    expect(visibles()).toEqual(['Clase de Pilates', 'Masaje relajante']);
+
+    boton(fixture, 'Spa & masajes').click();
+    await fixture.whenStable();
+    expect(boton(fixture, 'Spa & masajes').getAttribute('aria-expanded')).toBe('false');
+    expect(titulos(fixture)).toEqual(['Pilates', 'Spa & masajes', 'Nails']);
+    expect(visibles()).toEqual(['Clase de Pilates']);
+
+    // Al buscar se ven los resultados aunque su categoría esté contraída.
+    escribir(fixture, '#s-buscar', 'masaje');
+    await fixture.whenStable();
+    expect(visibles()).toEqual(['Masaje relajante']);
+    escribir(fixture, '#s-buscar', '');
+    await fixture.whenStable();
+    expect(visibles()).toEqual(['Clase de Pilates']);
+
+    boton(fixture, 'Contraer todas').click();
+    await fixture.whenStable();
+    expect(visibles()).toEqual([]);
+    boton(fixture, 'Expandir todas').click();
+    await fixture.whenStable();
+    expect(visibles()).toEqual(['Clase de Pilates', 'Masaje relajante']);
+  });
+
+  it('al guardar expande la categoría del servicio', async () => {
+    const { fixture, http } = await setup();
+    boton(fixture, 'Contraer todas').click();
+    await fixture.whenStable();
+    porLabel(fixture, 'Nuevo servicio en Pilates').click();
+    await fixture.whenStable();
+    escribir(fixture, '#s-nombre', 'Stretching');
+    enviar(fixture);
+    http
+      .expectOne({ method: 'POST', url: '/api/admin/servicios' })
+      .flush({ ...PILATES, id: 9, nombre: 'Stretching' });
+    await fixture.whenStable();
+    expect(porLabel(fixture, 'Editar Stretching')).not.toBeNull();
+  });
+
   it('crea un servicio desde su categoría', async () => {
     const { fixture, http } = await setup();
     porLabel(fixture, 'Nuevo servicio en Nails').click();

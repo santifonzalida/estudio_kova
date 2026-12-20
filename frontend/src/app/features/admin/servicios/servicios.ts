@@ -63,6 +63,12 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
           </form>
         </div>
 
+        @if (categorias().length > 1 && !buscando()) {
+          <button type="button" class="btn-chico self-end" (click)="alternarTodas()">
+            {{ todasContraidas() ? 'Expandir todas' : 'Contraer todas' }}
+          </button>
+        }
+
         @for (g of grupos(); track g.categoria.id; let primero = $first, ultimo = $last) {
           @let c = g.categoria;
           <section class="flex flex-col gap-3" [attr.aria-label]="c.nombre">
@@ -86,14 +92,41 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
                   </button>
                 </form>
               } @else {
-                <div class="flex items-center gap-2">
-                  <h2 class="m-0 font-display text-[20px] font-semibold">{{ c.nombre }}</h2>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="m-0 font-display text-[20px] font-semibold">
+                    <button
+                      type="button"
+                      class="flex min-h-11 items-center gap-2 text-left"
+                      [attr.aria-expanded]="g.abierta"
+                      [attr.aria-controls]="'cat-' + c.id"
+                      [disabled]="buscando()"
+                      (click)="alternarGrupo(c.id)"
+                    >
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        class="flex-none transition-transform"
+                        [class.rotate-90]="g.abierta"
+                        aria-hidden="true"
+                      >
+                        <path d="m9 18 6-6-6-6"></path>
+                      </svg>
+                      {{ c.nombre }}
+                    </button>
+                  </h2>
+                  <span class="text-[13px] text-texto-2">{{
+                    plural(g.servicios.length, 'servicio', 'servicios')
+                  }}</span>
                   @if (!c.activa) {
                     <span class="etiqueta etiqueta-neutra">No se muestra en el sitio</span>
                   }
                 </div>
                 <div class="flex flex-wrap gap-2">
-                  @if (!busqueda().trim()) {
+                  @if (!buscando()) {
                     <button
                       type="button"
                       class="btn-chico"
@@ -142,82 +175,88 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
               }
             </div>
 
-            @if (g.servicios.length) {
-              <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
-                @for (s of g.servicios; track s.id) {
-                  <article class="flex flex-col gap-3 tarjeta" [class.opacity-70]="!s.activo">
-                    <div class="flex items-start justify-between gap-2">
-                      <div class="flex min-w-0 flex-col gap-0.5">
-                        <h3 class="m-0 text-base font-semibold">{{ s.nombre }}</h3>
-                        <span class="text-[13px] text-texto-2">{{ duracion(s.duracionMin) }}</span>
+            <div [id]="'cat-' + c.id" [hidden]="!g.abierta">
+              @if (!g.abierta) {
+                <!-- Contraída: no se dibujan sus servicios. -->
+              } @else if (g.servicios.length) {
+                <div class="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
+                  @for (s of g.servicios; track s.id) {
+                    <article class="flex flex-col gap-3 tarjeta" [class.opacity-70]="!s.activo">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="flex min-w-0 flex-col gap-0.5">
+                          <h3 class="m-0 text-base font-semibold">{{ s.nombre }}</h3>
+                          <span class="text-[13px] text-texto-2">{{
+                            duracion(s.duracionMin)
+                          }}</span>
+                        </div>
+                        <span class="etiqueta etiqueta-neutra">{{
+                          s.tipo === 'CLASE' ? 'Clase' : 'Turno'
+                        }}</span>
                       </div>
-                      <span class="etiqueta etiqueta-neutra">{{
-                        s.tipo === 'CLASE' ? 'Clase' : 'Turno'
+                      <div class="flex flex-col gap-0.5 text-[13px] text-texto-3">
+                        @if (s.precioEfectivo === null && s.precioTransferencia === null) {
+                          <span>Precio a consultar</span>
+                        } @else {
+                          <span
+                            ><strong>{{ precio(s.precioEfectivo) ?? 'A consultar' }}</strong>
+                            efectivo</span
+                          >
+                          <span
+                            ><strong>{{ precio(s.precioTransferencia) ?? 'A consultar' }}</strong>
+                            transferencia</span
+                          >
+                        }
+                      </div>
+                      <span class="text-[13px] text-texto-2">{{
+                        profesionalesDe(s) || 'Sin profesionales asignados'
                       }}</span>
-                    </div>
-                    <div class="flex flex-col gap-0.5 text-[13px] text-texto-3">
-                      @if (s.precioEfectivo === null && s.precioTransferencia === null) {
-                        <span>Precio a consultar</span>
-                      } @else {
-                        <span
-                          ><strong>{{ precio(s.precioEfectivo) ?? 'A consultar' }}</strong>
-                          efectivo</span
-                        >
-                        <span
-                          ><strong>{{ precio(s.precioTransferencia) ?? 'A consultar' }}</strong>
-                          transferencia</span
-                        >
-                      }
-                    </div>
-                    <span class="text-[13px] text-texto-2">{{
-                      profesionalesDe(s) || 'Sin profesionales asignados'
-                    }}</span>
-                    <div
-                      class="mt-auto flex items-center justify-between border-t border-gris-2 pt-3"
-                    >
-                      <button
-                        type="button"
-                        role="switch"
-                        [attr.aria-checked]="s.activo"
-                        [attr.aria-label]="'Activo: ' + s.nombre"
-                        [disabled]="ocupado()"
-                        (click)="alternarActivo(s)"
-                        class="flex min-h-11 items-center gap-2 text-[13px] text-texto-3"
+                      <div
+                        class="mt-auto flex items-center justify-between border-t border-gris-2 pt-3"
                       >
-                        <span
-                          class="inline-flex h-6 w-10 rounded-xl p-0.5"
-                          [class]="
-                            s.activo ? 'justify-end bg-acento' : 'justify-start bg-[#b9c0bb]'
-                          "
-                          aria-hidden="true"
+                        <button
+                          type="button"
+                          role="switch"
+                          [attr.aria-checked]="s.activo"
+                          [attr.aria-label]="'Activo: ' + s.nombre"
+                          [disabled]="ocupado()"
+                          (click)="alternarActivo(s)"
+                          class="flex min-h-11 items-center gap-2 text-[13px] text-texto-3"
                         >
-                          <span class="size-5 rounded-full bg-white"></span>
-                        </span>
-                        {{ s.activo ? 'Activo' : 'Inactivo' }}
-                      </button>
-                      <button
-                        type="button"
-                        class="text-sm text-acento underline"
-                        [attr.aria-label]="'Editar ' + s.nombre"
-                        (click)="editar(s)"
-                      >
-                        Editar
-                      </button>
-                    </div>
-                  </article>
-                }
-              </div>
-            } @else {
-              <p class="m-0 text-sm text-texto-2">
-                Sin servicios. La categoría no aparece en el sitio hasta que tenga uno activo.
-              </p>
-            }
+                          <span
+                            class="inline-flex h-6 w-10 rounded-xl p-0.5"
+                            [class]="
+                              s.activo ? 'justify-end bg-acento' : 'justify-start bg-[#b9c0bb]'
+                            "
+                            aria-hidden="true"
+                          >
+                            <span class="size-5 rounded-full bg-white"></span>
+                          </span>
+                          {{ s.activo ? 'Activo' : 'Inactivo' }}
+                        </button>
+                        <button
+                          type="button"
+                          class="text-sm text-acento underline"
+                          [attr.aria-label]="'Editar ' + s.nombre"
+                          (click)="editar(s)"
+                        >
+                          Editar
+                        </button>
+                      </div>
+                    </article>
+                  }
+                </div>
+              } @else {
+                <p class="m-0 text-sm text-texto-2">
+                  Sin servicios. La categoría no aparece en el sitio hasta que tenga uno activo.
+                </p>
+              }
+            </div>
           </section>
         } @empty {
           @if (cargado()) {
             <p class="m-0 text-texto-2">
               {{
-                busqueda().trim()
+                buscando()
                   ? 'No hay servicios con esa búsqueda.'
                   : 'Todavía no hay categorías. Agregá la primera para cargar servicios.'
               }}
@@ -253,18 +292,27 @@ export class Servicios {
   protected readonly aviso = signal<string | null>(null);
 
   protected readonly busqueda = signal('');
+  protected readonly buscando = computed(() => !!this.busqueda().trim());
+  /** Categorías contraídas: empiezan todas expandidas. */
+  private readonly contraidas = signal<number[]>([]);
+  protected readonly todasContraidas = computed(() =>
+    this.categorias().every((c) => this.contraidas().includes(c.id)),
+  );
   /** Categoría que se está renombrando. */
   protected readonly renombrando = signal<number | null>(null);
   protected readonly edicion = signal<Edicion>({ servicio: null, categoriaId: null });
 
   protected readonly duracion = formatoDuracion;
   protected readonly precio = formatoPrecio;
+  protected readonly plural = plural;
 
   protected readonly grupos = computed(() => {
     const q = normalizar(this.busqueda());
     return this.categorias()
       .map((categoria) => ({
         categoria,
+        // Al buscar se ven siempre los resultados.
+        abierta: this.buscando() || !this.contraidas().includes(categoria.id),
         servicios: this.servicios().filter(
           (s) => s.categoria.id === categoria.id && normalizar(s.nombre).includes(q),
         ),
@@ -292,6 +340,14 @@ export class Servicios {
     return s.profesionales.map((p) => p.nombre).join(' · ');
   }
 
+  protected alternarGrupo(id: number): void {
+    this.contraidas.update((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
+  }
+
+  protected alternarTodas(): void {
+    this.contraidas.set(this.todasContraidas() ? [] : this.categorias().map((c) => c.id));
+  }
+
   // ---------- Servicios ----------
 
   protected nuevo(categoriaId: number): void {
@@ -311,6 +367,8 @@ export class Servicios {
   protected alGuardar(s: ServicioAdmin): void {
     const nuevo = !this.edicion().servicio;
     this.reemplazar(s);
+    // Que se vea lo que se acaba de guardar.
+    this.contraidas.update((l) => l.filter((id) => id !== s.categoria.id));
     this.edicion.set({ servicio: null, categoriaId: null });
     this.aviso.set(
       !nuevo
