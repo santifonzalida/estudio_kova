@@ -51,6 +51,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/admin/calendario/calendario').then((m) => m.Calendario),
       },
+      {
+        path: 'alumnos',
+        canActivate: [permissionsGuard('clases.read')],
+        title: `Alumnos · ${ESTUDIO.nombre}`,
+        loadComponent: () =>
+          import('./features/admin/alumnos-pilates/alumnos-pilates').then((m) => m.AlumnosPilates),
+      },
 
       // Turnos
       {
@@ -104,7 +111,6 @@ export const routes: Routes = [
 
       // Direcciones de antes de separar las áreas
       { path: 'calendario', redirectTo: 'clases' },
-      { path: 'alumnos', redirectTo: 'clientes' },
       { path: 'cambiar-contrasena', redirectTo: 'configuracion' },
     ],
   },

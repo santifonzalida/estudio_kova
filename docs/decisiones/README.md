@@ -19,6 +19,7 @@ Cada archivo explica **una** decisión de arquitectura o de producto que no se d
 | [0013](0013-agenda-de-turnos.md) | Calcular los horarios de turnos y bloquear la agenda al reservar | Aceptada |
 | [0014](0014-areas-del-panel.md) | Dividir el panel en áreas con un rol por usuario | Aceptada |
 | [0015](0015-una-sola-clase-de-pilates.md) | Manejar Pilates como una sola clase, fuera de Servicios | Aceptada |
+| [0016](0016-alumnos-con-horario-fijo.md) | Dar a cada alumno de Pilates sus reservas fijas como filas | Aceptada |
 
 ## Cómo agregar una
 

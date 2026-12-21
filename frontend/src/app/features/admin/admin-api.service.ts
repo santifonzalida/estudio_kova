@@ -2,6 +2,9 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  AlumnoGuardado,
+  AlumnoPilates,
+  AlumnoPilatesForm,
   Bloqueo,
   BloqueoCreado,
   CambiosClase,
@@ -15,6 +18,7 @@ import {
   FichaCliente,
   FiltroAlumnos,
   Franja,
+  HorarioPilates,
   ImpactoDesactivar,
   ListadoClientes,
   NuevaClase,
@@ -88,6 +92,34 @@ export class AdminApi {
 
   editarClasePilates(datos: DatosClasePilates): Observable<ServicioAdmin> {
     return this.http.patch<ServicioAdmin>(`${API}/pilates/clase`, datos);
+  }
+
+  // ---------- Alumnos de Pilates ----------
+
+  horariosPilates(): Observable<HorarioPilates[]> {
+    return this.http.get<HorarioPilates[]>(`${API}/pilates/horarios`);
+  }
+
+  alumnosPilates(): Observable<AlumnoPilates[]> {
+    return this.http.get<AlumnoPilates[]>(`${API}/pilates/alumnos`);
+  }
+
+  crearAlumnoPilates(datos: AlumnoPilatesForm): Observable<AlumnoGuardado> {
+    return this.http.post<AlumnoGuardado>(`${API}/pilates/alumnos`, datos);
+  }
+
+  editarAlumnoPilates(
+    id: string,
+    datos: Partial<Omit<AlumnoPilatesForm, 'desde'>>,
+  ): Observable<AlumnoGuardado> {
+    return this.http.patch<AlumnoGuardado>(`${API}/pilates/alumnos/${id}`, datos);
+  }
+
+  bajaAlumnoPilates(id: string, hasta?: string): Observable<AlumnoPilates> {
+    return this.http.post<AlumnoPilates>(
+      `${API}/pilates/alumnos/${id}/baja`,
+      hasta ? { hasta } : {},
+    );
   }
 
   planesPilates(): Observable<PlanPilates[]> {

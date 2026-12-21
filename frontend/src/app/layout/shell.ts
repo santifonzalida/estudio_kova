@@ -22,6 +22,7 @@ const ICONO = {
   resumen: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
   calendario: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
   agenda: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
+  alumnos: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
 };
 
 /** Cada área ve su sección y General; Administración ve todo. */
@@ -36,6 +37,7 @@ const MENU: SeccionMenu[] = [
         icono: ICONO.calendario,
         permiso: 'clases.read',
       },
+      { ruta: '/admin/alumnos', label: 'Alumnos', icono: ICONO.alumnos, permiso: 'clases.read' },
     ],
   },
   {

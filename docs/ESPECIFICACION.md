@@ -94,7 +94,7 @@ El correo y esta pantalla todavía nombran la clase como "Reformer intermedio", 
 
 El panel se divide en dos áreas, **Pilates** (clases grupales) y **Turnos** (servicios uno a uno con un profesional). El menú lateral tiene tres secciones:
 
-- **Pilates:** Resumen y Calendario de clases.
+- **Pilates:** Resumen, Calendario de clases y Alumnos.
 - **Turnos:** Resumen y Agenda.
 - **General:** Clientes, Servicios, Profesionales, Usuarios y Configuración.
 
@@ -130,6 +130,15 @@ Servicios, Profesionales y Usuarios son solo de Administración. Configuración 
 - **Detalle de una clase:** día, hora, nombre, profesional y sala; contadores de confirmados, invitados y libres; la lista de personas con su estado; y las acciones "Editar clase", "Agregar alumno" y "Cancelar clase y avisar por correo".
 - **Alta de clase:** instructor, día, hora, duración (la de "Datos de la clase"), cupo (6 por defecto) y "Repetir todas las semanas". Todas las clases de Pilates son iguales: no hay niveles ni tipos, así que no se elige el tipo.
 - **Datos de la clase:** nombre, duración, precio de la clase suelta o de prueba (efectivo y transferencia), la cuota mensual de cada plan (1, 2 y 3 clases por semana, también en efectivo y por transferencia), descripción corta, descripción completa, qué incluye e indicaciones. Son los mismos para todas las clases y es lo que muestra el sitio en la tarjeta de Pilates; en "más información" aparecen los planes que tienen precio. Las clases ya creadas mantienen su duración.
+
+### Alumnos (Pilates)
+
+- **Regla:** cada alumno tiene un plan mensual (1, 2 o 3 clases por semana) y un lugar fijo en tantos horarios como clases tiene el plan. Los horarios son las clases que se repiten todas las semanas.
+- **Lista:** nombre, correo, sus horarios con el instructor ("Lun 18:00 (L. Ferreyra) · Jue 18:00 (L. Ferreyra)"), el plan y, si corresponde, "Empieza el 5/1" o "Hasta el 31/12". "Editar" en cada uno.
+- **Nuevo alumno:** nombre, apellido, correo, teléfono, el plan (con su cuota), los horarios fijos (cada uno con su instructor y cuántos lugares fijos tiene ocupados; los completos no se pueden elegir) y "Empieza el" (hoy por defecto), con "Guardar". Si la persona ya había reservado, se usa su misma ficha.
+- **Al guardar:** queda anotado como confirmado en cada clase de sus horarios. Si alguna fecha ya estaba completa por reservas sueltas, el aviso dice cuáles quedaron sin lugar.
+- **Editar:** los mismos datos menos la fecha de inicio. Cambiar de horario libera sus lugares en el horario que deja. "Dar de baja" (con confirmación) libera sus lugares desde mañana.
+- **En el calendario:** en el detalle de una clase, los alumnos fijos dicen "Alumno fijo". Quitar a uno de esa clase libera su lugar solo en esa fecha.
 
 ### Servicios
 

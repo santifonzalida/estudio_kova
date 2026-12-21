@@ -45,6 +45,7 @@ import {
 import { Clase, EstadoClase } from './entities/clase.entity';
 import { SerieClase } from './entities/serie-clase.entity';
 import { fechasDeSerie, Intervalo, seSuperponen } from './serie.util';
+import { generarReservasFijas } from '../alumnos/reservas-fijas';
 
 export const CUPO_DEFAULT = 6;
 const MAX_DIAS_ADMIN = 62;
@@ -90,6 +91,8 @@ export interface ClaseDetalle extends ClaseResumen {
     estado: EstadoReserva;
     primeraVez: boolean;
     venceEn: Date;
+    /** Alumno con este horario fijo (no una reserva suelta). */
+    fija: boolean;
     cliente: {
       id: string;
       nombre: string;
@@ -207,6 +210,7 @@ export class ClasesService implements OnApplicationBootstrap {
         estado: r.estado,
         primeraVez: r.primeraVez,
         venceEn: r.venceEn,
+        fija: r.inscripcionId !== null,
         cliente: {
           id: r.cliente.id,
           nombre: r.cliente.nombre,
@@ -437,13 +441,23 @@ export class ClasesService implements OnApplicationBootstrap {
           );
         }
         if (libres.length) {
-          await m
+          const { raw } = await m
             .createQueryBuilder()
             .insert()
             .into(Clase)
             .values(libres)
             .orIgnore()
+            .returning('id')
             .execute();
+          // Solo las recién creadas: en las demás los alumnos ya tienen (o
+          // cancelaron) su reserva fija.
+          const nuevas = (raw as { id: number }[]).map((r) => r.id);
+          const sinLugar = await generarReservasFijas(m, nuevas, this.tz);
+          if (sinLugar.length) {
+            this.logger.warn(
+              `Serie ${serie.id}: ${sinLugar.length} reserva(s) fija(s) sin lugar`,
+            );
+          }
         }
         await m.update(SerieClase, serie.id, { generadaHasta: limite });
       });

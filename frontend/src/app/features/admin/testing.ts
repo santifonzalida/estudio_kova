@@ -127,6 +127,7 @@ export function detalle(extra: Partial<ClaseDetalle> = {}): ClaseDetalle {
         estado: 'CONFIRMADA',
         primeraVez: false,
         venceEn: new Date().toISOString(),
+        fija: true,
         cliente: {
           id: 'c1',
           nombre: 'Ana',
@@ -140,6 +141,7 @@ export function detalle(extra: Partial<ClaseDetalle> = {}): ClaseDetalle {
         estado: 'PENDIENTE',
         primeraVez: true,
         venceEn: new Date(Date.now() + 3_600_000).toISOString(),
+        fija: false,
         cliente: {
           id: 'c2',
           nombre: 'Sofía',

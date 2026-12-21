@@ -49,7 +49,9 @@ import { ClaseDetalle } from '../admin.models';
             >
               <span class="flex min-w-0 flex-col">
                 <span class="text-sm">{{ r.cliente.nombre }} {{ r.cliente.apellido }}</span>
-                @if (r.primeraVez) {
+                @if (r.fija) {
+                  <span class="text-xs text-texto-2">Alumno fijo</span>
+                } @else if (r.primeraVez) {
                   <span class="text-xs text-texto-2">Primera clase</span>
                 }
               </span>
@@ -74,7 +76,7 @@ import { ClaseDetalle } from '../admin.models';
                     type="button"
                     class="text-[13px] text-texto-2 underline"
                     [disabled]="ocupado()"
-                    (click)="quitar(r.id, r.cliente.nombre + ' ' + r.cliente.apellido)"
+                    (click)="quitar(r.id, r.cliente.nombre + ' ' + r.cliente.apellido, r.fija)"
                     [attr.aria-label]="'Quitar a ' + r.cliente.nombre + ' ' + r.cliente.apellido"
                   >
                     Quitar
@@ -234,8 +236,11 @@ export class DetalleClase {
     this.ejecutar(this.api.confirmarReserva(id), 'Reserva confirmada.');
   }
 
-  protected quitar(id: string, nombre: string): void {
-    if (!confirm(`¿Quitar a ${nombre} de esta clase? Se libera su lugar.`)) return;
+  protected quitar(id: string, nombre: string, fija = false): void {
+    const msg = fija
+      ? `¿Quitar a ${nombre} de esta clase? Se libera su lugar solo en esta fecha: sigue con su horario fijo.`
+      : `¿Quitar a ${nombre} de esta clase? Se libera su lugar.`;
+    if (!confirm(msg)) return;
     this.ejecutar(this.api.cancelarReserva(id), `Se quitó a ${nombre}.`);
   }
 

@@ -32,6 +32,10 @@ erDiagram
   profesionales ||--o{ clases : dicta
   series_clase ||--o{ clases : genera
   clases |o--o{ reservas : ""
+  clientes ||--o{ inscripciones : ""
+  planes_pilates ||--o{ inscripciones : ""
+  inscripciones }o--o{ series_clase : "horarios fijos (inscripcion_series)"
+  inscripciones |o--o{ reservas : "reservas fijas"
   profesionales ||--o{ horarios_profesional : atiende
   profesionales |o--o{ bloqueos : ""
   clientes ||--o{ reservas : hace
@@ -44,6 +48,7 @@ erDiagram
 - **`categorias.permite_clases`:** solo Pilates. En las demás categorías, los servicios son siempre de tipo `TURNO`. Pilates tiene un único servicio `CLASE`, "Clase de Pilates", que crea la migración `ClaseDePilates`; ver [0015](decisiones/0015-una-sola-clase-de-pilates.md).
 - **`servicios`:** el nombre no se repite dentro de una categoría, sin distinguir mayúsculas. No se borran: se desactivan, y sus clases y reservas se mantienen ([0012](decisiones/0012-desactivar-servicios-sin-cancelar.md)).
 - **`planes_pilates`:** los planes mensuales de Pilates (1, 2 y 3 clases por semana) con su cuota en efectivo y por transferencia. Son fijos, los crea la migración `PlanesPilates`: desde el panel solo cambian los precios. El sitio muestra los que tienen precio en el detalle de la clase de Pilates.
+- **`inscripciones`:** un alumno de Pilates con su plan, desde cuándo y, si se dio de baja, hasta cuándo, y sus horarios fijos (`inscripcion_series`). Mientras está vigente tiene una reserva confirmada en cada clase de esos horarios, con `reservas.inscripcion_id`; la tarea diaria las crea junto con las clases nuevas ([0016](decisiones/0016-alumnos-con-horario-fijo.md)). Solo una inscripción abierta por persona.
 - **`series_clase`:** una clase que se repite todas las semanas, con su día, hora y vigencia. No se reserva directamente: genera filas en `clases`, que es lo que se reserva.
 - **`horarios_profesional` y `bloqueos`:** cuándo atiende turnos cada profesional y los períodos en que no (un bloqueo sin profesional vale para todo el estudio). No condicionan las clases.
 - **`clientes`:** personas que reservan; se identifican por su correo y no tienen contraseña. En el panel figuran como "Alumnos", con un estado que **se calcula** y no se guarda:

@@ -8,6 +8,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { Inscripcion } from '../../alumnos/entities/inscripcion.entity';
 import { Servicio } from '../../catalogo/entities/servicio.entity';
 import { Clase } from '../../clases/entities/clase.entity';
 import { Cliente } from '../../clientes/entities/cliente.entity';
@@ -38,6 +39,7 @@ export enum OrigenAccion {
 @Entity('reservas')
 @Index(['estado', 'venceEn'])
 @Index(['profesionalId', 'inicio'])
+@Index(['inscripcionId'])
 @Index(['claseId', 'clienteId'], {
   unique: true,
   where: `"clase_id" IS NOT NULL AND "estado" IN ('PENDIENTE', 'CONFIRMADA')`,
@@ -94,6 +96,17 @@ export class Reserva {
     default: EstadoReserva.PENDIENTE,
   })
   estado: EstadoReserva;
+
+  /**
+   * Reserva fija de un alumno de Pilates: la creó su inscripción. Las demás
+   * (sueltas, de prueba o turnos) no tienen.
+   */
+  @Column({ name: 'inscripcion_id', type: 'uuid', nullable: true })
+  inscripcionId: string | null;
+
+  @ManyToOne(() => Inscripcion, { onDelete: 'SET NULL', nullable: true })
+  @JoinColumn({ name: 'inscripcion_id' })
+  inscripcion: Inscripcion | null;
 
   /** Casilla "Es mi primera clase en el estudio". */
   @Column({ name: 'primera_vez', default: false })

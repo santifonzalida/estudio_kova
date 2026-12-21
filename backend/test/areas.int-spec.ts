@@ -400,6 +400,44 @@ describe('Áreas, usuarios y agenda (integración HTTP)', () => {
       ).toBe(true);
     });
 
+    it('los alumnos de Pilates son del área Pilates', async () => {
+      await escenario();
+      await usuario('PILATES');
+      await usuario('TURNOS');
+      const pil = como((await login(`pilates${DOMINIO}`)).accessToken);
+      const tur = como((await login(`turnos${DOMINIO}`)).accessToken);
+
+      await pil.get('admin/pilates/horarios').expect(200);
+      expect((await pil.get('admin/pilates/alumnos').expect(200)).body).toEqual(
+        [],
+      );
+      const alta = {
+        nombre: 'Ana',
+        apellido: 'Prueba',
+        email: 'ana@test.com',
+        telefono: '1122334455',
+        clasesSemanales: 1,
+        serieIds: [1],
+      };
+      await pil
+        .post('admin/pilates/alumnos', { ...alta, serieIds: [] })
+        .expect(400);
+      await pil
+        .post('admin/pilates/alumnos', { ...alta, desde: '2026-02-30x' })
+        .expect(400);
+      await pil
+        .patch(
+          `admin/pilates/alumnos/${'0'.repeat(8)}-0000-4000-8000-${'0'.repeat(12)}`,
+          {
+            desde: '2027-01-01',
+          },
+        )
+        .expect(400);
+      await tur.get('admin/pilates/alumnos').expect(403);
+      await tur.get('admin/pilates/horarios').expect(403);
+      await tur.post('admin/pilates/alumnos', alta).expect(403);
+    });
+
     it('la agenda del día muestra turnos, clases, bloqueos y libres', async () => {
       const { lucia } = await escenario();
       await app.get(AgendaService).crearBloqueo({

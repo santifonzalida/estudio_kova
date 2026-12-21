@@ -24,7 +24,7 @@ const AREAS: { valor: Area; label: string; ayuda: string; menu: string[] }[] = [
   {
     valor: 'PILATES',
     label: 'Pilates',
-    ayuda: 'Resumen y calendario de clases, y clientes.',
+    ayuda: 'Resumen, calendario de clases y alumnos de Pilates, y clientes.',
     menu: ['Pilates', 'Clientes', 'Configuración'],
   },
   {

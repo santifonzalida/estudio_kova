@@ -36,6 +36,8 @@ export interface ClaseDetalle extends ClaseResumen {
     estado: EstadoReserva;
     primeraVez: boolean;
     venceEn: string;
+    /** Alumno con este horario fijo (no una reserva suelta). */
+    fija: boolean;
     cliente: ClienteBasico;
   }[];
 }
@@ -199,6 +201,45 @@ export type PrecioPlan = Pick<
   PlanPilates,
   'clasesSemanales' | 'precioEfectivo' | 'precioTransferencia'
 >;
+
+/** Una serie semanal de Pilates que se puede asignar como horario fijo. */
+export interface HorarioPilates {
+  serieId: number;
+  /** 1 = lunes … 7 = domingo. */
+  diaSemana: number;
+  hora: string;
+  duracionMin: number;
+  cupo: number;
+  /** Alumnos fijos que ya lo tienen. */
+  inscriptos: number;
+  profesional: { id: number; nombre: string };
+}
+
+/** Alumno de Pilates: su plan mensual y sus horarios fijos. `id` es el de la inscripción. */
+export interface AlumnoPilates {
+  id: string;
+  cliente: { id: string; nombre: string; apellido: string; email: string; telefono: string };
+  plan: Pick<PlanPilates, 'clasesSemanales' | 'precioEfectivo' | 'precioTransferencia'>;
+  desde: string;
+  hasta: string | null;
+  horarios: Omit<HorarioPilates, 'cupo' | 'inscriptos'>[];
+}
+
+export interface AlumnoGuardado {
+  alumno: AlumnoPilates;
+  /** Clases de sus horarios que estaban completas: en esas no tiene lugar. */
+  sinLugar: { fecha: string; hora: string }[];
+}
+
+export interface AlumnoPilatesForm {
+  nombre: string;
+  apellido: string;
+  email: string;
+  telefono: string;
+  clasesSemanales: number;
+  serieIds: number[];
+  desde?: string;
+}
 
 /** Lo que sigue en pie si se desactiva un servicio. */
 export interface ImpactoDesactivar {
