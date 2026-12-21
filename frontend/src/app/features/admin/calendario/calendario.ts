@@ -12,7 +12,13 @@ import {
 } from '../../../core/formato';
 import { mensajeError } from '../../reserva/errores';
 import { AdminApi } from '../admin-api.service';
-import { ClaseDetalle, ClaseResumen, ProfesionalAdmin, ServicioAdmin } from '../admin.models';
+import {
+  ClaseDetalle,
+  ClaseResumen,
+  PlanPilates,
+  ProfesionalAdmin,
+  ServicioAdmin,
+} from '../admin.models';
 import { DatosClase } from './datos-clase';
 import { DetalleClase } from './detalle-clase';
 import { FormClase } from './form-clase';
@@ -192,7 +198,8 @@ type Panel = { modo: 'vacio' | 'detalle' | 'nueva' | 'editar' | 'datos' };
           @case ('datos') {
             @if (datosClase(); as c) {
               <app-datos-clase
-                [clase]="c"
+                [clase]="c.clase"
+                [planes]="c.planes"
                 (guardada)="datosGuardados($event)"
                 (cancelar)="cerrarForm()"
               />
@@ -315,15 +322,17 @@ export class Calendario {
     this.cargarDetalle(id);
   }
 
-  /** El servicio de la clase de Pilates, para "Datos de la clase". */
-  protected readonly datosClase = signal<ServicioAdmin | null>(null);
+  /** La clase de Pilates y sus planes mensuales, para "Datos de la clase". */
+  protected readonly datosClase = signal<{ clase: ServicioAdmin; planes: PlanPilates[] } | null>(
+    null,
+  );
 
   protected abrirDatos(): void {
     this.aviso.set(null);
     this.datosClase.set(null);
     this.panel.set({ modo: 'datos' });
-    this.api.clasePilates().subscribe({
-      next: (c) => this.datosClase.set(c),
+    forkJoin({ clase: this.api.clasePilates(), planes: this.api.planesPilates() }).subscribe({
+      next: (d) => this.datosClase.set(d),
       error: (e) => {
         this.cerrarForm();
         this.error.set(mensajeError(e));

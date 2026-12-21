@@ -16,6 +16,7 @@ import {
   CreateServicioDto,
   DatosClasePilatesDto,
   OrdenarCategoriasDto,
+  PreciosPlanesDto,
   UpdateCategoriaDto,
   UpdateServicioDto,
 } from './dto/catalogo.dto';
@@ -113,5 +114,17 @@ export class CatalogoAdminController {
   @Patch('pilates/clase')
   editarClasePilates(@Body() dto: DatosClasePilatesDto) {
     return this.catalogo.editarClasePilates(dto);
+  }
+
+  @RequirePermissions(PERMISSIONS.CLASES_READ)
+  @Get('pilates/planes')
+  planesPilates() {
+    return this.catalogo.listarPlanes();
+  }
+
+  @RequirePermissions(PERMISSIONS.CLASES_WRITE)
+  @Put('pilates/planes')
+  editarPreciosPlanes(@Body() dto: PreciosPlanesDto) {
+    return this.catalogo.editarPreciosPlanes(dto);
   }
 }

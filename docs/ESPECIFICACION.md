@@ -129,7 +129,7 @@ Servicios, Profesionales y Usuarios son solo de Administración. Configuración 
 - **Grilla semanal:** 6 columnas, de lunes a sábado, con el día actual resaltado. Cada clase muestra hora, nombre, profesional abreviado y ocupación. Los turnos no aparecen acá: están en la Agenda.
 - **Detalle de una clase:** día, hora, nombre, profesional y sala; contadores de confirmados, invitados y libres; la lista de personas con su estado; y las acciones "Editar clase", "Agregar alumno" y "Cancelar clase y avisar por correo".
 - **Alta de clase:** instructor, día, hora, duración (la de "Datos de la clase"), cupo (6 por defecto) y "Repetir todas las semanas". Todas las clases de Pilates son iguales: no hay niveles ni tipos, así que no se elige el tipo.
-- **Datos de la clase:** nombre, duración, precio en efectivo y por transferencia, descripción corta, descripción completa, qué incluye e indicaciones. Son los mismos para todas las clases y es lo que muestra el sitio en la tarjeta de Pilates. Las clases ya creadas mantienen su duración.
+- **Datos de la clase:** nombre, duración, precio de la clase suelta o de prueba (efectivo y transferencia), la cuota mensual de cada plan (1, 2 y 3 clases por semana, también en efectivo y por transferencia), descripción corta, descripción completa, qué incluye e indicaciones. Son los mismos para todas las clases y es lo que muestra el sitio en la tarjeta de Pilates; en "más información" aparecen los planes que tienen precio. Las clases ya creadas mantienen su duración.
 
 ### Servicios
 

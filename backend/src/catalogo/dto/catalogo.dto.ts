@@ -1,5 +1,7 @@
 import { PartialType, PickType } from '@nestjs/mapped-types';
+import { Type } from 'class-transformer';
 import {
+  ArrayNotEmpty,
   ArrayUnique,
   IsArray,
   IsBoolean,
@@ -13,6 +15,7 @@ import {
   MaxLength,
   Min,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 import { Recortar, VacioComoNull } from '../../common/transformar';
 import { TipoServicio } from '../entities/servicio.entity';
@@ -154,3 +157,31 @@ export class DatosClasePilatesDto extends PickType(UpdateServicioDto, [
   'incluye',
   'indicaciones',
 ] as const) {}
+
+/** Precio de un plan mensual de Pilates. null = sin definir. */
+export class PrecioPlanDto {
+  @IsInt()
+  @Min(1)
+  @Max(7)
+  clasesSemanales: number;
+
+  @ValidateIf((_, v) => v !== null)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  precioEfectivo: number | null;
+
+  @ValidateIf((_, v) => v !== null)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  precioTransferencia: number | null;
+}
+
+/** Los planes no se crean ni se borran desde acá: solo cambian sus precios. */
+export class PreciosPlanesDto {
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayUnique((p: PrecioPlanDto) => p.clasesSemanales)
+  @ValidateNested({ each: true })
+  @Type(() => PrecioPlanDto)
+  planes: PrecioPlanDto[];
+}

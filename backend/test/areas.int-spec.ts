@@ -46,6 +46,11 @@ describe('Áreas, usuarios y agenda (integración HTTP)', () => {
         .patch(`/api/${ruta}`)
         .set('Authorization', `Bearer ${token}`)
         .send(body),
+    put: (ruta: string, body: object) =>
+      http()
+        .put(`/api/${ruta}`)
+        .set('Authorization', `Bearer ${token}`)
+        .send(body),
   });
   const usuario = (area: string, extra: object = {}) =>
     como(admin)
@@ -306,6 +311,93 @@ describe('Áreas, usuarios y agenda (integración HTTP)', () => {
         (c: { nombre: string }) => c.nombre === 'Pilates',
       );
       expect(pilates.servicios[0].precioEfectivo).toBe(12000);
+    });
+
+    it('el área Pilates pone precio a los planes mensuales y el sitio los muestra', async () => {
+      await escenario();
+      await usuario('PILATES');
+      await usuario('TURNOS');
+      const pil = como((await login(`pilates${DOMINIO}`)).accessToken);
+      const tur = como((await login(`turnos${DOMINIO}`)).accessToken);
+
+      const inicial = await pil.get('admin/pilates/planes').expect(200);
+      expect(inicial.body).toMatchObject([
+        { clasesSemanales: 1, precioEfectivo: null, precioTransferencia: null },
+        { clasesSemanales: 2, precioEfectivo: null, precioTransferencia: null },
+        { clasesSemanales: 3, precioEfectivo: null, precioTransferencia: null },
+      ]);
+
+      const r = await pil
+        .put('admin/pilates/planes', {
+          planes: [
+            {
+              clasesSemanales: 1,
+              precioEfectivo: 30000,
+              precioTransferencia: 33000,
+            },
+            {
+              clasesSemanales: 2,
+              precioEfectivo: 50000,
+              precioTransferencia: null,
+            },
+          ],
+        })
+        .expect(200);
+      expect(r.body).toMatchObject([
+        {
+          clasesSemanales: 1,
+          precioEfectivo: 30000,
+          precioTransferencia: 33000,
+        },
+        {
+          clasesSemanales: 2,
+          precioEfectivo: 50000,
+          precioTransferencia: null,
+        },
+        { clasesSemanales: 3, precioEfectivo: null, precioTransferencia: null },
+      ]);
+
+      // Un plan que no existe, repetido, sin precio o con precio negativo.
+      const mal = [
+        [{ clasesSemanales: 4, precioEfectivo: 1, precioTransferencia: 1 }],
+        [
+          { clasesSemanales: 1, precioEfectivo: 1, precioTransferencia: 1 },
+          { clasesSemanales: 1, precioEfectivo: 2, precioTransferencia: 2 },
+        ],
+        [{ clasesSemanales: 1, precioEfectivo: 1 }],
+        [{ clasesSemanales: 1, precioEfectivo: -1, precioTransferencia: 1 }],
+        [],
+      ];
+      for (const planes of mal) {
+        await pil.put('admin/pilates/planes', { planes }).expect(400);
+      }
+      await tur.get('admin/pilates/planes').expect(403);
+      await tur.put('admin/pilates/planes', { planes: [] }).expect(403);
+
+      // El sitio muestra en la clase de Pilates los planes que tienen precio.
+      const sitio = await http().get('/api/public/categorias').expect(200);
+      const servicios = sitio.body.flatMap(
+        (c: { servicios: { tipo: string; planes: unknown[] }[] }) =>
+          c.servicios,
+      );
+      const clase = servicios.find((s: { tipo: string }) => s.tipo === 'CLASE');
+      expect(clase.planes).toEqual([
+        {
+          clasesSemanales: 1,
+          precioEfectivo: 30000,
+          precioTransferencia: 33000,
+        },
+        {
+          clasesSemanales: 2,
+          precioEfectivo: 50000,
+          precioTransferencia: null,
+        },
+      ]);
+      expect(
+        servicios
+          .filter((s: { tipo: string }) => s.tipo === 'TURNO')
+          .every((s: { planes: unknown[] }) => s.planes.length === 0),
+      ).toBe(true);
     });
 
     it('la agenda del día muestra turnos, clases, bloqueos y libres', async () => {

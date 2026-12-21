@@ -19,6 +19,10 @@ const pilates: Servicio = {
   descripcionLarga: 'Clases para todos los niveles.',
   incluye: null,
   profesionales: [{ id: 5, nombre: 'Lucía Ferreyra' }],
+  planes: [
+    { clasesSemanales: 1, precioEfectivo: 30000, precioTransferencia: 33000 },
+    { clasesSemanales: 2, precioEfectivo: null, precioTransferencia: 52000 },
+  ],
 };
 const masaje: Servicio = {
   ...pilates,
@@ -28,6 +32,7 @@ const masaje: Servicio = {
   nombre: 'Masaje relajante',
   tipo: 'TURNO',
   precioEfectivo: null,
+  planes: [],
 };
 const CATALOGO: Categoria[] = [
   { id: 10, nombre: 'Pilates', servicios: [pilates] },
@@ -369,6 +374,15 @@ describe('Landing', () => {
     await f.whenStable();
     const dialogo = el(f).querySelector('[role=dialog]')!;
     expect(dialogo.textContent).toContain('Clases para todos los niveles.');
+    // La clase de Pilates muestra el precio de la clase suelta y los planes.
+    expect(dialogo.textContent).toContain('Clase suelta');
+    const planes = [...dialogo.querySelectorAll('[aria-label="Planes mensuales"] li')].map((li) =>
+      [...li.children].map((c) => c.textContent!.replace(/\s+/g, ' ').trim()),
+    );
+    expect(planes).toEqual([
+      ['1 clase por semana', '$ 30.000 en efectivo · $ 33.000 por transferencia'],
+      ['2 clases por semana', '$ 52.000 por transferencia'],
+    ]);
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Cerrar');
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));

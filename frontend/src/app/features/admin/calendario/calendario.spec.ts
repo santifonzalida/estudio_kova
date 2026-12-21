@@ -2,7 +2,14 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture } from '@angular/core/testing';
 import { hoyEnEstudio } from '../../../core/formato';
 import { boton, clase, detalle, escribir, montar, PROFESIONAL, SERVICIOS, texto } from '../testing';
+import { PlanPilates } from '../admin.models';
 import { Calendario } from './calendario';
+
+const PLANES: PlanPilates[] = [
+  { id: 1, clasesSemanales: 1, precioEfectivo: 30000, precioTransferencia: 33000 },
+  { id: 2, clasesSemanales: 2, precioEfectivo: 50000, precioTransferencia: 55000 },
+  { id: 3, clasesSemanales: 3, precioEfectivo: null, precioTransferencia: null },
+];
 
 describe('Calendario', () => {
   // Un miércoles: los domingos no se muestran, y lo de "hoy" no aparecería.
@@ -169,13 +176,18 @@ describe('Calendario', () => {
     await setup();
     boton(fixture, 'Datos de la clase').click();
     http.expectOne('/api/admin/pilates/clase').flush(SERVICIOS[0]);
+    http.expectOne('/api/admin/pilates/planes').flush(PLANES);
     await fixture.whenStable();
     const campo = (id: string) =>
       fixture.nativeElement.querySelector(id) as HTMLInputElement | HTMLTextAreaElement;
     expect(campo('#d-nombre').value).toBe('Clase de Pilates');
     expect(campo('#d-duracion').value).toBe('50');
+    expect(campo('#p-1-efectivo').value).toBe('30000');
+    expect(campo('#p-3-efectivo').value).toBe('');
 
     escribir(fixture, '#d-efectivo', '12000');
+    escribir(fixture, '#p-3-efectivo', '60000');
+    escribir(fixture, '#p-1-transferencia', '');
     escribir(fixture, '#d-desc', ' Grupos reducidos ');
     escribir(fixture, '#d-indicaciones', '  ');
     fixture.nativeElement.querySelector('app-datos-clase form').dispatchEvent(new Event('submit'));
@@ -190,7 +202,16 @@ describe('Calendario', () => {
       incluye: null,
       indicaciones: null,
     });
+    const reqPlanes = http.expectOne({ method: 'PUT', url: '/api/admin/pilates/planes' });
+    expect(reqPlanes.request.body).toEqual({
+      planes: [
+        { clasesSemanales: 1, precioEfectivo: 30000, precioTransferencia: null },
+        { clasesSemanales: 2, precioEfectivo: 50000, precioTransferencia: 55000 },
+        { clasesSemanales: 3, precioEfectivo: 60000, precioTransferencia: null },
+      ],
+    });
     req.flush({ ...SERVICIOS[0], duracionMin: 55, precioEfectivo: 12000 });
+    reqPlanes.flush(PLANES);
     await fixture.whenStable();
     expect(texto(fixture)).toContain('Datos de la clase guardados');
 
@@ -204,12 +225,18 @@ describe('Calendario', () => {
     await setup();
     boton(fixture, 'Datos de la clase').click();
     http.expectOne('/api/admin/pilates/clase').flush(SERVICIOS[0]);
+    http.expectOne('/api/admin/pilates/planes').flush(PLANES);
     await fixture.whenStable();
     escribir(fixture, '#d-nombre', '  ');
     escribir(fixture, '#d-efectivo', '-5');
+    escribir(fixture, '#p-2-transferencia', '1.5');
     fixture.nativeElement.querySelector('app-datos-clase form').dispatchEvent(new Event('submit'));
     await fixture.whenStable();
     http.expectNone({ method: 'PATCH', url: '/api/admin/pilates/clase' });
+    http.expectNone({ method: 'PUT', url: '/api/admin/pilates/planes' });
+    expect(
+      fixture.nativeElement.querySelector('#p-2-transferencia').getAttribute('aria-invalid'),
+    ).toBe('true');
     expect(texto(fixture)).toContain('Revisá los datos marcados.');
   });
 

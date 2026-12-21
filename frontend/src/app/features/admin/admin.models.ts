@@ -187,6 +187,19 @@ export type DatosClasePilates = Pick<
   | 'indicaciones'
 >;
 
+/** Plan mensual de Pilates: cuántas clases por semana y su cuota (null = sin definir). */
+export interface PlanPilates {
+  id: number;
+  clasesSemanales: number;
+  precioEfectivo: number | null;
+  precioTransferencia: number | null;
+}
+
+export type PrecioPlan = Pick<
+  PlanPilates,
+  'clasesSemanales' | 'precioEfectivo' | 'precioTransferencia'
+>;
+
 /** Lo que sigue en pie si se desactiva un servicio. */
 export interface ImpactoDesactivar {
   clasesFuturas: number;

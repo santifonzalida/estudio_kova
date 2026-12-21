@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { formatoDuracion, formatoPrecio, normalizar } from '../../core/formato';
-import { Categoria, Servicio } from '../reserva/reserva.models';
+import { Categoria, PlanMensual, Servicio } from '../reserva/reserva.models';
 
 type Pestania = 'todos' | number;
 
@@ -211,14 +211,33 @@ type Pestania = 'todos' | number;
               <dd class="m-0 font-bold">{{ duracion(d.duracionMin) }}</dd>
             </div>
             <div class="flex flex-col gap-0.5">
-              <dt class="text-xs tracking-[0.05em] text-texto-2 uppercase">Efectivo</dt>
+              <dt class="text-xs tracking-[0.05em] text-texto-2 uppercase">
+                {{ d.planes.length ? 'Clase suelta · efectivo' : 'Efectivo' }}
+              </dt>
               <dd class="m-0 font-bold">{{ precio(d.precioEfectivo) ?? 'A consultar' }}</dd>
             </div>
             <div class="flex flex-col gap-0.5">
-              <dt class="text-xs tracking-[0.05em] text-texto-2 uppercase">Transferencia</dt>
+              <dt class="text-xs tracking-[0.05em] text-texto-2 uppercase">
+                {{ d.planes.length ? 'Clase suelta · transferencia' : 'Transferencia' }}
+              </dt>
               <dd class="m-0 font-bold">{{ precio(d.precioTransferencia) ?? 'A consultar' }}</dd>
             </div>
           </dl>
+          @if (d.planes.length) {
+            <div class="flex flex-col gap-2">
+              <span class="text-sm font-semibold">Planes mensuales</span>
+              <ul aria-label="Planes mensuales" class="m-0 flex list-none flex-col gap-2 p-0">
+                @for (p of d.planes; track p.clasesSemanales) {
+                  <li
+                    class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-xl bg-fondo px-4 py-3 text-[15px]"
+                  >
+                    <span class="font-semibold">{{ nombrePlan(p.clasesSemanales) }}</span>
+                    <span class="text-texto-3">{{ preciosPlan(p) }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
           <p class="m-0 text-base leading-[1.65] whitespace-pre-line text-texto-3">
             {{ d.descripcionLarga || d.descripcion }}
           </p>
@@ -262,6 +281,21 @@ export class PasoServicio {
 
   protected readonly duracion = formatoDuracion;
   protected readonly precio = formatoPrecio;
+
+  protected nombrePlan(n: number): string {
+    return n === 1 ? '1 clase por semana' : `${n} clases por semana`;
+  }
+
+  protected preciosPlan(p: PlanMensual): string {
+    const efectivo = formatoPrecio(p.precioEfectivo);
+    const transferencia = formatoPrecio(p.precioTransferencia);
+    return [
+      efectivo && `${efectivo} en efectivo`,
+      transferencia && `${transferencia} por transferencia`,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
 
   constructor() {
     // Al abrir el detalle, el foco va al botón "Cerrar".

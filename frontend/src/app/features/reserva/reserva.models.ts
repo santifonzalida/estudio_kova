@@ -14,6 +14,14 @@ export interface Servicio {
   descripcionLarga: string;
   incluye: string | null;
   profesionales: { id: number; nombre: string }[];
+  /** Solo la clase de Pilates: los planes mensuales que tienen precio. */
+  planes: PlanMensual[];
+}
+
+export interface PlanMensual {
+  clasesSemanales: number;
+  precioEfectivo: number | null;
+  precioTransferencia: number | null;
 }
 
 export interface Categoria {

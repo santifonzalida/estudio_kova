@@ -24,10 +24,12 @@ import {
   CreateCategoriaDto,
   CreateServicioDto,
   DatosClasePilatesDto,
+  PreciosPlanesDto,
   UpdateCategoriaDto,
   UpdateServicioDto,
 } from './dto/catalogo.dto';
 import { Categoria } from './entities/categoria.entity';
+import { PlanPilates } from './entities/plan-pilates.entity';
 import { Servicio, TipoServicio } from './entities/servicio.entity';
 
 export interface ServicioPublico {
@@ -44,6 +46,14 @@ export interface ServicioPublico {
   incluye: string | null;
   indicaciones: string | null;
   profesionales: { id: number; nombre: string }[];
+  /** Solo la clase de Pilates: los planes mensuales que tienen precio. */
+  planes: PlanPublico[];
+}
+
+export interface PlanPublico {
+  clasesSemanales: number;
+  precioEfectivo: number | null;
+  precioTransferencia: number | null;
 }
 
 export interface CategoriaPublica {
@@ -77,6 +87,8 @@ export class CatalogoService {
     private readonly categorias: Repository<Categoria>,
     @InjectRepository(Servicio)
     private readonly servicios: Repository<Servicio>,
+    @InjectRepository(PlanPilates)
+    private readonly planes: Repository<PlanPilates>,
     config: ConfigService,
   ) {
     this.tz = config.get<string>('STUDIO_TIMEZONE', DEFAULT_TZ);
@@ -101,11 +113,12 @@ export class CatalogoService {
       .addOrderBy('s.id', 'ASC')
       .addOrderBy('p.orden', 'ASC')
       .getMany();
+    const planes = await this.planesPublicos();
 
     return categorias.map((c) => ({
       id: c.id,
       nombre: c.nombre,
-      servicios: c.servicios.map((s) => this.toPublico(s, c)),
+      servicios: c.servicios.map((s) => this.toPublico(s, c, planes)),
     }));
   }
 
@@ -122,7 +135,11 @@ export class CatalogoService {
       .orderBy('p.orden', 'ASC')
       .getOne();
     if (!servicio) throw new NotFoundException('Servicio no encontrado');
-    return this.toPublico(servicio, servicio.categoria);
+    return this.toPublico(
+      servicio,
+      servicio.categoria,
+      await this.planesPublicos(),
+    );
   }
 
   // ---------- Admin: categorías ----------
@@ -206,6 +223,48 @@ export class CatalogoService {
 
   async editarClasePilates(dto: DatosClasePilatesDto): Promise<Servicio> {
     return this.actualizarServicio((await this.clasePilates()).id, dto);
+  }
+
+  // ---------- Planes mensuales de Pilates ----------
+
+  listarPlanes(): Promise<PlanPilates[]> {
+    return this.planes.find({ order: { clasesSemanales: 'ASC' } });
+  }
+
+  async editarPreciosPlanes(dto: PreciosPlanesDto): Promise<PlanPilates[]> {
+    await this.planes.manager.transaction(async (m) => {
+      const existentes = await m.find(PlanPilates);
+      for (const p of dto.planes) {
+        const plan = existentes.find(
+          (e) => e.clasesSemanales === p.clasesSemanales,
+        );
+        if (!plan) {
+          throw new BadRequestException(
+            `No existe el plan de ${p.clasesSemanales} ${
+              p.clasesSemanales === 1 ? 'clase semanal' : 'clases semanales'
+            }`,
+          );
+        }
+        await m.update(PlanPilates, plan.id, {
+          precioEfectivo: p.precioEfectivo,
+          precioTransferencia: p.precioTransferencia,
+        });
+      }
+    });
+    return this.listarPlanes();
+  }
+
+  /** Los que tienen algún precio: sin precio no tiene sentido mostrarlos. */
+  private async planesPublicos(): Promise<PlanPublico[]> {
+    return (await this.listarPlanes())
+      .filter(
+        (p) => p.precioEfectivo !== null || p.precioTransferencia !== null,
+      )
+      .map((p) => ({
+        clasesSemanales: p.clasesSemanales,
+        precioEfectivo: p.precioEfectivo,
+        precioTransferencia: p.precioTransferencia,
+      }));
   }
 
   async crearServicio(dto: CreateServicioDto): Promise<Servicio> {
@@ -383,7 +442,11 @@ export class CatalogoService {
     }
   }
 
-  private toPublico(s: Servicio, c: Categoria): ServicioPublico {
+  private toPublico(
+    s: Servicio,
+    c: Categoria,
+    planes: PlanPublico[],
+  ): ServicioPublico {
     return {
       id: s.id,
       categoriaId: c.id,
@@ -401,6 +464,7 @@ export class CatalogoService {
         id: p.id,
         nombre: p.nombre,
       })),
+      planes: s.tipo === TipoServicio.CLASE ? planes : [],
     };
   }
 

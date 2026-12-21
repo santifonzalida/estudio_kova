@@ -20,6 +20,8 @@ import {
   NuevaClase,
   NuevoBloqueo,
   NuevoTurno,
+  PlanPilates,
+  PrecioPlan,
   ProfesionalAdmin,
   ProfesionalForm,
   ReservaAdmin,
@@ -86,6 +88,14 @@ export class AdminApi {
 
   editarClasePilates(datos: DatosClasePilates): Observable<ServicioAdmin> {
     return this.http.patch<ServicioAdmin>(`${API}/pilates/clase`, datos);
+  }
+
+  planesPilates(): Observable<PlanPilates[]> {
+    return this.http.get<PlanPilates[]>(`${API}/pilates/planes`);
+  }
+
+  editarPreciosPlanes(planes: PrecioPlan[]): Observable<PlanPilates[]> {
+    return this.http.put<PlanPilates[]>(`${API}/pilates/planes`, { planes });
   }
 
   // ---------- Turnos ----------

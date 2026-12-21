@@ -77,10 +77,14 @@ export async function crearAppDePrueba(): Promise<{
   return { app, ds: app.get(DataSource), notificador };
 }
 
-/** Vacía las tablas del dominio (no toca usuarios ni roles). */
+/** Vacía las tablas del dominio (no toca usuarios, roles ni los planes). */
 export async function limpiar(ds: DataSource): Promise<void> {
   await ds.query(
     `TRUNCATE reservas, clientes, clases, series_clase, profesional_servicios,
      profesionales, servicios, categorias RESTART IDENTITY CASCADE`,
+  );
+  // Los planes son fijos (los crea una migración): solo se borran los precios.
+  await ds.query(
+    `UPDATE planes_pilates SET precio_efectivo = NULL, precio_transferencia = NULL`,
   );
 }

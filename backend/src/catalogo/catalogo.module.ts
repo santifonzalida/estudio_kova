@@ -6,10 +6,11 @@ import {
 } from './catalogo.controller';
 import { CatalogoService } from './catalogo.service';
 import { Categoria } from './entities/categoria.entity';
+import { PlanPilates } from './entities/plan-pilates.entity';
 import { Servicio } from './entities/servicio.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Categoria, Servicio])],
+  imports: [TypeOrmModule.forFeature([Categoria, Servicio, PlanPilates])],
   controllers: [CatalogoPublicController, CatalogoAdminController],
   providers: [CatalogoService],
   exports: [CatalogoService],
