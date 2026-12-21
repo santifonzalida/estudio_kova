@@ -27,6 +27,14 @@ export abstract class Notificador {
 
   /** El estudio canceló un turno. */
   abstract turnoCancelado(aviso: AvisoReserva): Promise<void>;
+
+  /**
+   * La clase cambió de día u horario y la reserva suelta se canceló: la
+   * persona puede volver a reservar en el horario nuevo o en otro.
+   */
+  abstract horarioCambiado(
+    avisos: (AvisoReserva & { nuevaFecha: string; nuevaHora: string })[],
+  ): Promise<void>;
 }
 
 @Injectable()
@@ -58,6 +66,16 @@ export class LogNotificador extends Notificador {
     this.logger.log(
       `Aviso de turno cancelado a ${a.nombre} <${a.email}>: ${a.servicio} ${a.fecha} ${a.hora}`,
     );
+  }
+
+  async horarioCambiado(
+    avisos: (AvisoReserva & { nuevaFecha: string; nuevaHora: string })[],
+  ): Promise<void> {
+    for (const a of avisos) {
+      this.logger.log(
+        `Aviso de cambio de horario a ${a.nombre} <${a.email}>: su reserva de ${a.servicio} ${a.fecha} ${a.hora} se canceló; la clase pasa al ${a.nuevaFecha} ${a.nuevaHora}. Puede volver a reservar.`,
+      );
+    }
   }
 
   async claseCancelada(avisos: AvisoReserva[]): Promise<void> {

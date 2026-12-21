@@ -387,7 +387,7 @@ export class AlumnosService {
   }
 
   /** Inscripciones vigentes (o que empiezan más adelante) por serie. */
-  private async contarInscriptos(
+  async contarInscriptos(
     m: EntityManager,
     serieIds: number[],
     excluirInscripcion?: string,

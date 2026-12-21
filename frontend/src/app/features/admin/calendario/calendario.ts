@@ -22,19 +22,20 @@ import {
 import { DatosClase } from './datos-clase';
 import { DetalleClase } from './detalle-clase';
 import { FormClase } from './form-clase';
+import { FormSerie } from './form-serie';
 
 function semanaInicial(hoy: string): string {
   const lunes = lunesDe(hoy);
   return sumarDias(lunes, 6) === hoy ? sumarDias(hoy, 1) : lunes;
 }
 
-type Panel = { modo: 'vacio' | 'detalle' | 'nueva' | 'editar' | 'datos' };
+type Panel = { modo: 'vacio' | 'detalle' | 'nueva' | 'editar' | 'serie' | 'datos' };
 
 @Component({
   selector: 'app-calendario',
   // Las secciones de la página se separan entre sí (el host es el contenedor).
   host: { class: 'flex flex-col gap-6' },
-  imports: [DatosClase, DetalleClase, FormClase],
+  imports: [DatosClase, DetalleClase, FormClase, FormSerie],
   template: `
     <div class="flex flex-wrap items-center justify-between gap-4">
       <h1 class="titulo-panel">Calendario de clases</h1>
@@ -218,12 +219,24 @@ type Panel = { modo: 'vacio' | 'detalle' | 'nueva' | 'editar' | 'datos' };
               />
             }
           }
+          @case ('serie') {
+            @if (detalle(); as d) {
+              <app-form-serie
+                [serieId]="d.serieId!"
+                [servicioId]="d.servicioId"
+                [profesionales]="profesionales()"
+                (guardada)="guardada($event)"
+                (cancelar)="cerrarForm()"
+              />
+            }
+          }
           @case ('detalle') {
             @if (detalle(); as d) {
               <app-detalle-clase
                 [clase]="d"
                 (cambio)="recargar()"
                 (editar)="panel.set({ modo: 'editar' })"
+                (editarSerie)="panel.set({ modo: 'serie' })"
               />
             } @else {
               <p class="m-0 text-texto-2" role="status">Cargando clase…</p>

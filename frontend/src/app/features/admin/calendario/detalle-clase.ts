@@ -165,6 +165,15 @@ import { ClaseDetalle } from '../admin.models';
             >
               Editar clase
             </button>
+            @if (c.serieId) {
+              <button
+                type="button"
+                class="btn-panel-secundario h-[42px] flex-1 text-sm whitespace-nowrap"
+                (click)="editarSerie.emit()"
+              >
+                Editar todas las semanas
+              </button>
+            }
             <button
               type="button"
               class="btn-panel h-[42px] flex-1 text-sm"
@@ -194,6 +203,8 @@ export class DetalleClase {
   /** Algo cambió: el calendario recarga la semana y el detalle. */
   readonly cambio = output<void>();
   readonly editar = output<void>();
+  /** Cambiar la serie semanal a la que pertenece (todas sus clases que vienen). */
+  readonly editarSerie = output<void>();
 
   protected readonly ocupado = signal(false);
   protected readonly error = signal<string | null>(null);

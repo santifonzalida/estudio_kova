@@ -23,6 +23,6 @@ import { ReservasService } from './reservas.service';
     // Para enviar correos de verdad, reemplazar por otra implementación.
     { provide: Notificador, useClass: LogNotificador },
   ],
-  exports: [ReservasService],
+  exports: [ReservasService, Notificador],
 })
 export class ReservasModule {}

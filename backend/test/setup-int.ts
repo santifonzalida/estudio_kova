@@ -13,6 +13,10 @@ export class NotificadorFalso extends Notificador {
   }[] = [];
   canceladas: AvisoReserva[][] = [];
   turnosCancelados: AvisoReserva[] = [];
+  horariosCambiados: (AvisoReserva & {
+    nuevaFecha: string;
+    nuevaHora: string;
+  })[] = [];
 
   async reservaCreada(
     aviso: AvisoReserva & { venceEn: Date },
@@ -29,6 +33,12 @@ export class NotificadorFalso extends Notificador {
     this.turnosCancelados.push(aviso);
   }
 
+  async horarioCambiado(
+    avisos: (AvisoReserva & { nuevaFecha: string; nuevaHora: string })[],
+  ) {
+    this.horariosCambiados.push(...avisos);
+  }
+
   ultimo() {
     return this.creadas[this.creadas.length - 1];
   }
@@ -37,6 +47,7 @@ export class NotificadorFalso extends Notificador {
     this.creadas = [];
     this.canceladas = [];
     this.turnosCancelados = [];
+    this.horariosCambiados = [];
   }
 }
 

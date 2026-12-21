@@ -565,10 +565,7 @@ export class ClasesService implements OnApplicationBootstrap {
     return servicio;
   }
 
-  private async validarProfesional(
-    id: number,
-    servicioId: number,
-  ): Promise<void> {
+  async validarProfesional(id: number, servicioId: number): Promise<void> {
     const p = await this.profesionales.findOne({
       where: { id },
       relations: { servicios: true },
@@ -583,17 +580,17 @@ export class ClasesService implements OnApplicationBootstrap {
     }
   }
 
-  private async exigirSinSuperposicion(
+  async exigirSinSuperposicion(
     m: EntityManager,
     profesionalId: number,
     intervalos: Intervalo[],
-    excluirId?: number,
+    excluir?: number | number[],
   ): Promise<void> {
     const conflictos = await this.superposiciones(
       m,
       profesionalId,
       intervalos,
-      excluirId,
+      excluir,
     );
     if (conflictos.size) {
       const detalle = [...conflictos.values()]
@@ -612,13 +609,16 @@ export class ClasesService implements OnApplicationBootstrap {
   /**
    * Devuelve, por inicio de cada intervalo nuevo, la clase o el turno con el que
    * choca. Bloquea la agenda: mientras tanto no puede entrar un turno.
+   * `excluir`: clases que se están moviendo (no chocan consigo mismas).
    */
-  private async superposiciones(
+  async superposiciones(
     m: EntityManager,
     profesionalId: number,
     intervalos: Intervalo[],
-    excluirId?: number,
+    excluir?: number | number[],
   ): Promise<Map<number, Intervalo>> {
+    const excluirIds =
+      excluir === undefined ? [] : Array.isArray(excluir) ? excluir : [excluir];
     if (!intervalos.length) return new Map();
     await bloquearAgenda(m, [profesionalId]);
     const desde = new Date(
@@ -631,7 +631,7 @@ export class ClasesService implements OnApplicationBootstrap {
         estado: EstadoClase.ACTIVA,
         // Una clase existente puede empezar hasta 5 h antes y aún superponerse.
         inicio: Between(new Date(desde.getTime() - 5 * 3600_000), hasta),
-        id: excluirId ? Not(excluirId) : undefined,
+        id: excluirIds.length ? Not(In(excluirIds)) : undefined,
       },
     });
     const existentes = [

@@ -16,7 +16,7 @@ Cómo levantarla: [README de la raíz](../README.md#puesta-en-marcha) · Cómo e
 | `agenda/` | Turnos: horarios de cada profesional, bloqueos y cálculo de horarios libres. | `/public/turnos`, `/admin/turnos/disponibles`, `/admin/profesionales/:id/horarios`, `/admin/bloqueos` |
 | `reservas/` | Reservar, confirmar y cancelar; cron que vence las pendientes. | `/public/reservas/*`, `/admin/reservas/*` |
 | `clientes/` | Personas que reservan, de clases y de turnos. | `/admin/clientes` |
-| `alumnos/` | Alumnos de Pilates: plan, horarios fijos y sus reservas fijas. | `/admin/pilates/horarios`, `/admin/pilates/alumnos` |
+| `alumnos/` | Alumnos de Pilates: plan, horarios fijos y sus reservas fijas; editar una serie completa. | `/admin/pilates/horarios`, `/admin/pilates/alumnos`, `/admin/pilates/series/:id` |
 | `dashboard/` | Resúmenes de Pilates y de Turnos, y la agenda del día. | `/admin/dashboard/pilates`, `/admin/dashboard/turnos`, `/admin/agenda` |
 | `common/` | Fechas en la zona del estudio, tokens y utilidades. | — |
 | `database/` | Conexión, migraciones y seed. | — |

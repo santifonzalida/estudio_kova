@@ -225,6 +225,26 @@ export interface AlumnoPilates {
   horarios: Omit<HorarioPilates, 'cupo' | 'inscriptos'>[];
 }
 
+/** Una serie semanal con sus datos, para "Editar todas las semanas". */
+export interface SeriePilates extends HorarioPilates {
+  sala: string | null;
+}
+
+export type CambiosSerie = Partial<
+  Pick<SeriePilates, 'diaSemana' | 'hora' | 'duracionMin' | 'cupo' | 'sala'> & {
+    profesionalId: number;
+  }
+>;
+
+export interface SerieEditada {
+  serie: SeriePilates;
+  clasesActualizadas: number;
+  /** Reservas sueltas canceladas por el cambio de día u hora (se les avisó). */
+  reservasCanceladas: number;
+  /** Clases que no se movieron porque el horario nuevo ya pasó. */
+  sinMover: { fecha: string; hora: string }[];
+}
+
 export interface AlumnoGuardado {
   alumno: AlumnoPilates;
   /** Clases de sus horarios que estaban completas: en esas no tiene lugar. */

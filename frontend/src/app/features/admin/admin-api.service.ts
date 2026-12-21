@@ -6,6 +6,7 @@ import {
   AlumnoPilates,
   AlumnoPilatesForm,
   Bloqueo,
+  CambiosSerie,
   BloqueoCreado,
   CambiosClase,
   AgendaDia,
@@ -31,6 +32,8 @@ import {
   ReservaAdmin,
   ResumenPilates,
   ResumenTurnos,
+  SerieEditada,
+  SeriePilates,
   ServicioAdmin,
   ServicioForm,
   UsuarioAdmin,
@@ -98,6 +101,14 @@ export class AdminApi {
 
   horariosPilates(): Observable<HorarioPilates[]> {
     return this.http.get<HorarioPilates[]>(`${API}/pilates/horarios`);
+  }
+
+  seriePilates(id: number): Observable<SeriePilates> {
+    return this.http.get<SeriePilates>(`${API}/pilates/series/${id}`);
+  }
+
+  editarSeriePilates(id: number, cambios: CambiosSerie): Observable<SerieEditada> {
+    return this.http.patch<SerieEditada>(`${API}/pilates/series/${id}`, cambios);
   }
 
   alumnosPilates(): Observable<AlumnoPilates[]> {

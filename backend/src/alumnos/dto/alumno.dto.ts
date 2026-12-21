@@ -6,12 +6,15 @@ import {
   IsArray,
   IsInt,
   IsOptional,
+  IsString,
   Matches,
   Max,
+  MaxLength,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { CreateClienteDto } from '../../clientes/dto/cliente.dto';
-import { FECHA_REGEX } from '../../common/fecha';
+import { FECHA_REGEX, HORA_REGEX } from '../../common/fecha';
 
 /** "+ Nuevo alumno": sus datos, el plan y un horario fijo por clase semanal. */
 export class CrearAlumnoDto extends CreateClienteDto {
@@ -44,4 +47,43 @@ export class BajaAlumnoDto {
   @IsOptional()
   @Matches(FECHA_REGEX, { message: 'hasta debe tener formato YYYY-MM-DD' })
   hasta?: string;
+}
+
+/**
+ * Cambios para todas las clases que vienen de una serie semanal. Lo que no se
+ * manda queda como está.
+ */
+export class EditarSerieDto {
+  /** 1 = lunes … 7 = domingo. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(7)
+  diaSemana?: number;
+
+  @IsOptional()
+  @Matches(HORA_REGEX, { message: 'hora debe tener formato HH:mm' })
+  hora?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(10)
+  @Max(300)
+  duracionMin?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  cupo?: number;
+
+  @IsOptional()
+  @IsInt()
+  profesionalId?: number;
+
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsString()
+  @MaxLength(100)
+  sala?: string | null;
 }

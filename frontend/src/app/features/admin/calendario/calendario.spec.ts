@@ -54,6 +54,71 @@ describe('Calendario', () => {
     expect(t).toContain('Primera clase');
   });
 
+  it('una clase suelta no ofrece editar todas las semanas', async () => {
+    await setup();
+    boton(fixture, '11:00').click();
+    http.expectOne('/api/admin/clases/100').flush(detalle());
+    await fixture.whenStable();
+    expect(texto(fixture)).toContain('Editar clase');
+    expect(texto(fixture)).not.toContain('Editar todas las semanas');
+  });
+
+  it('edita todas las semanas: avisa antes de mover el horario', async () => {
+    await setup();
+    boton(fixture, '11:00').click();
+    http.expectOne('/api/admin/clases/100').flush(detalle({ serieId: 7 }));
+    await fixture.whenStable();
+    expect(detalle().reservas[0].fija).toBe(true);
+    expect(texto(fixture)).toContain('Alumno fijo');
+
+    boton(fixture, 'Editar todas las semanas').click();
+    await fixture.whenStable();
+    http.expectOne('/api/admin/pilates/series/7').flush({
+      serieId: 7,
+      diaSemana: 4,
+      hora: '11:00',
+      duracionMin: 50,
+      cupo: 6,
+      inscriptos: 2,
+      profesional: { id: 5, nombre: 'Lucía Ferreyra' },
+      sala: null,
+    });
+    await fixture.whenStable();
+    expect(texto(fixture)).toContain('Este horario tiene 2 alumnos fijos.');
+    const campo = (id: string) => fixture.nativeElement.querySelector(id);
+    expect(campo('#s-hora').value).toBe('11:00');
+
+    escribir(fixture, '#s-hora', '12:30');
+    escribir(fixture, '#s-cupo', '8');
+    await fixture.whenStable();
+    expect(texto(fixture)).toContain('Las reservas sueltas o de prueba');
+
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    fixture.nativeElement.querySelector('app-form-serie form').dispatchEvent(new Event('submit'));
+    expect(confirmar).toHaveBeenCalled();
+    http.expectNone({ method: 'PATCH', url: '/api/admin/pilates/series/7' });
+
+    confirmar.mockReturnValue(true);
+    fixture.nativeElement.querySelector('app-form-serie form').dispatchEvent(new Event('submit'));
+    const req = http.expectOne({ method: 'PATCH', url: '/api/admin/pilates/series/7' });
+    expect(req.request.body).toEqual({ hora: '12:30', cupo: 8 });
+    req.flush({
+      serie: {},
+      clasesActualizadas: 8,
+      reservasCanceladas: 2,
+      sinMover: [{ fecha: '2026-12-03', hora: '11:00' }],
+    });
+    await fixture.whenStable();
+    semana([clase()]);
+    http.expectOne('/api/admin/clases/100').flush(detalle({ serieId: 7 }));
+    await fixture.whenStable();
+    const t = texto(fixture);
+    expect(t).toContain('Guardamos el cambio en 8 clases.');
+    expect(t).toContain('Se cancelaron 2 reservas sueltas y se les avisó por correo.');
+    expect(t).toContain('La clase del 3/12 11:00 quedó como estaba');
+    confirmar.mockRestore();
+  });
+
   it('cambiar de semana pide el rango nuevo', async () => {
     await setup();
     (

@@ -1,5 +1,5 @@
 import { INestApplication } from '@nestjs/common';
-import { DataSource, In } from 'typeorm';
+import { DataSource, In, IsNull } from 'typeorm';
 import { AlumnosService } from '../src/alumnos/alumnos.service';
 import { Categoria } from '../src/catalogo/entities/categoria.entity';
 import {
@@ -9,14 +9,20 @@ import {
 import { ClasesService } from '../src/clases/clases.service';
 import { Clase } from '../src/clases/entities/clase.entity';
 import { SerieClase } from '../src/clases/entities/serie-clase.entity';
-import { fechaLocal, sumarDias } from '../src/common/fecha';
+import {
+  diaSemana,
+  fechaLocal,
+  horaLocal,
+  sumarDias,
+} from '../src/common/fecha';
 import { Profesional } from '../src/profesionales/entities/profesional.entity';
 import {
   EstadoReserva,
   Reserva,
 } from '../src/reservas/entities/reserva.entity';
 import { ReservasService } from '../src/reservas/reservas.service';
-import { crearAppDePrueba, limpiar } from './setup-int';
+import { SeriesService } from '../src/alumnos/series.service';
+import { crearAppDePrueba, limpiar, NotificadorFalso } from './setup-int';
 
 const TZ = 'America/Argentina/Buenos_Aires';
 
@@ -26,6 +32,8 @@ describe('Alumnos de Pilates (integración con Postgres)', () => {
   let alumnos: AlumnosService;
   let clases: ClasesService;
   let reservas: ReservasService;
+  let series: SeriesService;
+  let notificador: NotificadorFalso;
   let servicioId: number;
   let profesionalId: number;
 
@@ -62,7 +70,8 @@ describe('Alumnos de Pilates (integración con Postgres)', () => {
     });
 
   beforeAll(async () => {
-    ({ app, ds } = await crearAppDePrueba());
+    ({ app, ds, notificador } = await crearAppDePrueba());
+    series = app.get(SeriesService);
     alumnos = app.get(AlumnosService);
     clases = app.get(ClasesService);
     reservas = app.get(ReservasService);
@@ -74,6 +83,7 @@ describe('Alumnos de Pilates (integración con Postgres)', () => {
 
   beforeEach(async () => {
     await limpiar(ds);
+    notificador.reset();
     const categoria = await ds
       .getRepository(Categoria)
       .save({ nombre: 'Pilates', permiteClases: true });
@@ -294,6 +304,151 @@ describe('Alumnos de Pilates (integración con Postgres)', () => {
       clasesSemanales: 1,
       serieIds: [a],
       desde: sumarDias(hasta, 1),
+    });
+  });
+
+  describe('editar una serie completa', () => {
+    it('mueve la hora: los fijos se mueven y las sueltas se cancelan con aviso', async () => {
+      const a = await serie({ hora: '18:00' });
+      const { alumno } = await alumnos.crear({
+        ...persona(1),
+        clasesSemanales: 1,
+        serieIds: [a],
+      });
+      const [primera, segunda] = await clasesDe(a);
+      await reservas.agregarAlumno(segunda.id, persona(9));
+
+      const r = await series.editar(a, { hora: '19:30' });
+      expect(r).toMatchObject({
+        serie: { hora: '19:30', inscriptos: 1 },
+        reservasCanceladas: 1,
+        sinMover: [],
+      });
+      const movidas = await clasesDe(a);
+      expect(movidas.map((c) => horaLocal(c.inicio, TZ))).toEqual(
+        movidas.map(() => '19:30'),
+      );
+      expect(fechaLocal(movidas[0].inicio, TZ)).toBe(
+        fechaLocal(primera.inicio, TZ),
+      );
+      // El alumno fijo sigue en todas, con el horario nuevo.
+      const suyas = await fijas(alumno.id);
+      expect(suyas).toHaveLength(movidas.length);
+      expect(suyas.every((x) => horaLocal(x.inicio, TZ) === '19:30')).toBe(
+        true,
+      );
+      // La suelta se canceló y se avisó con el horario nuevo.
+      expect(notificador.horariosCambiados).toEqual([
+        expect.objectContaining({
+          email: 'alumna9@test.com',
+          hora: '18:00',
+          nuevaHora: '19:30',
+          nuevaFecha: fechaLocal(segunda.inicio, TZ),
+        }),
+      ]);
+      expect((await clases.detalle(segunda.id)).ocupados).toBe(1);
+
+      // Las semanas que se generan después ya salen con el horario nuevo.
+      const ultima = movidas[movidas.length - 1];
+      await ds.getRepository(Reserva).delete({ claseId: ultima.id });
+      await ds.getRepository(Clase).delete(ultima.id);
+      await ds.getRepository(SerieClase).update(a, {
+        generadaHasta: sumarDias(fechaLocal(ultima.inicio, TZ), -1),
+      });
+      await clases.extenderSeries();
+      const despues = await clasesDe(a);
+      expect(horaLocal(despues[despues.length - 1].inicio, TZ)).toBe('19:30');
+      expect(await fijas(alumno.id)).toHaveLength(despues.length);
+    });
+
+    it('cambia el día dentro de la semana de cada clase', async () => {
+      // Empieza en 8 días: moverla un día antes nunca cae en el pasado.
+      const a = await serie({ dias: 8, hora: '18:00' });
+      const antes = await clasesDe(a);
+      const viejo = diaSemana(fechaLocal(antes[0].inicio, TZ));
+      const nuevo = viejo === 1 ? 2 : viejo - 1;
+      const r = await series.editar(a, { diaSemana: nuevo });
+      expect(r).toMatchObject({ sinMover: [], serie: { diaSemana: nuevo } });
+      const despues = await clasesDe(a);
+      expect(despues.map((c) => fechaLocal(c.inicio, TZ))).toEqual(
+        antes.map((c) => sumarDias(fechaLocal(c.inicio, TZ), nuevo - viejo)),
+      );
+    });
+
+    it('la clase de hoy cuyo horario nuevo ya pasó queda como estaba', async () => {
+      const a = await serie({ dias: 0, hora: '23:59' });
+      const [deHoy, siguiente] = await clasesDe(a);
+      const r = await series.editar(a, { hora: '00:00' });
+      expect(r.sinMover).toEqual([{ fecha: hoy(), hora: '23:59' }]);
+      const despues = await clasesDe(a);
+      expect(despues[0].inicio).toEqual(deHoy.inicio);
+      expect(fechaLocal(despues[1].inicio, TZ)).toBe(
+        fechaLocal(siguiente.inicio, TZ),
+      );
+      expect(horaLocal(despues[1].inicio, TZ)).toBe('00:00');
+    });
+
+    it('valida el cupo y el instructor', async () => {
+      const a = await serie({ hora: '18:00' });
+      await alumnos.crear({ ...persona(1), clasesSemanales: 1, serieIds: [a] });
+      await alumnos.crear({ ...persona(2), clasesSemanales: 1, serieIds: [a] });
+      await expect(series.editar(a, { cupo: 1 })).rejects.toMatchObject({
+        status: 400,
+        message: expect.stringContaining('2 alumnos fijos'),
+      });
+      const [primera] = await clasesDe(a);
+      await reservas.agregarAlumno(primera.id, persona(9));
+      await expect(series.editar(a, { cupo: 2 })).rejects.toMatchObject({
+        status: 400,
+        message: expect.stringContaining('3 anotados'),
+      });
+
+      const otra = await ds
+        .getRepository(Profesional)
+        .save({ nombre: 'Paula' });
+      await expect(
+        series.editar(a, { profesionalId: otra.id }),
+      ).rejects.toMatchObject({ status: 400 });
+
+      // Paula ya da una clase a esa hora: no puede tomar la serie.
+      const servicio = await ds
+        .getRepository(Servicio)
+        .findOneByOrFail({ id: servicioId });
+      await ds
+        .getRepository(Profesional)
+        .save({ ...otra, servicios: [servicio] });
+      await ds.getRepository(Clase).save({
+        servicioId,
+        profesionalId: otra.id,
+        inicio: primera.inicio,
+        duracionMin: 50,
+        cupo: 6,
+      });
+      await expect(
+        series.editar(a, { profesionalId: otra.id }),
+      ).rejects.toMatchObject({ status: 409 });
+
+      // Sin ese choque, pasa a Paula con sus reservas.
+      await ds
+        .getRepository(Clase)
+        .delete({ profesionalId: otra.id, serieId: IsNull() });
+      const r = await series.editar(a, { profesionalId: otra.id, cupo: 4 });
+      expect(r.serie).toMatchObject({
+        profesional: { nombre: 'Paula' },
+        cupo: 4,
+      });
+      expect(r.reservasCanceladas).toBe(0);
+      const deLaSerie = await clasesDe(a);
+      expect(
+        deLaSerie.every((c) => c.profesionalId === otra.id && c.cupo === 4),
+      ).toBe(true);
+      const activas = await ds.getRepository(Reserva).find({
+        where: {
+          claseId: In(deLaSerie.map((c) => c.id)),
+          estado: EstadoReserva.CONFIRMADA,
+        },
+      });
+      expect(activas.every((x) => x.profesionalId === otra.id)).toBe(true);
     });
   });
 });
