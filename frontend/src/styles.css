@@ -81,6 +81,9 @@
   .etiqueta-neutra {
     @apply bg-gris-2 text-texto-3;
   }
+  .etiqueta-peligro {
+    @apply bg-[#fbe9e6] text-peligro;
+  }
   .btn-chico {
     @apply inline-flex h-9 items-center justify-center rounded-lg border border-borde-input bg-white px-3 text-[13px] text-texto hover:bg-gris disabled:opacity-60;
   }

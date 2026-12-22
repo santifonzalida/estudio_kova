@@ -135,10 +135,13 @@ Servicios, Profesionales y Usuarios son solo de Administración. Configuración 
 ### Alumnos (Pilates)
 
 - **Regla:** cada alumno tiene un plan mensual (1, 2 o 3 clases por semana) y un lugar fijo en tantos horarios como clases tiene el plan. Los horarios son las clases que se repiten todas las semanas.
-- **Lista:** nombre, correo, sus horarios con el instructor ("Lun 18:00 (L. Ferreyra) · Jue 18:00 (L. Ferreyra)"), el plan y, si corresponde, "Empieza el 5/1" o "Hasta el 31/12". "Editar" en cada uno.
+- **Lista:** nombre, correo, sus horarios con el instructor ("Lun 18:00 (L. Ferreyra) · Jue 18:00 (L. Ferreyra)"), el plan, si corresponde "Empieza el 5/1" o "Hasta el 31/12", y cómo está con las cuotas: "Al día", "Pendiente · vence el 10/12", "Cuota vencida" o "2 cuotas vencidas". "Pagos" y "Editar" en cada uno.
+- **Filtros:** pestañas Todos, Al día, Pendientes y Vencidas, cada una con su cantidad. Quien debe un mes anterior cuenta como vencido aunque haya pagado el mes en curso.
 - **Nuevo alumno:** nombre, apellido, correo, teléfono, el plan (con su cuota), los horarios fijos (cada uno con su instructor y cuántos lugares fijos tiene ocupados; los completos no se pueden elegir) y "Empieza el" (hoy por defecto), con "Guardar". Si la persona ya había reservado, se usa su misma ficha.
 - **Al guardar:** queda anotado como confirmado en cada clase de sus horarios. Si alguna fecha ya estaba completa por reservas sueltas, el aviso dice cuáles quedaron sin lugar.
 - **Editar:** los mismos datos menos la fecha de inicio. Cambiar de horario libera sus lugares en el horario que deja. "Dar de baja" (con confirmación) libera sus lugares desde mañana.
+- **Cuotas:** hay una por mes, desde el mes en que empieza. Vence el día 10; si empieza después del 10, vence el día que empieza. El primer mes se cobra proporcional a las clases que le quedan. Una cuota vencida solo se marca: el alumno conserva su lugar fijo. Ver [0018](decisiones/0018-cuotas-mensuales.md).
+- **Pagos:** abre en lugar del formulario las cuotas del alumno, de la más nueva a la más vieja, con su estado ("Pagada", "Vencida" o "Vence el 10/12"), el plan, si es proporcional ("3 de 4 clases") y los dos precios. "Registrar pago" pide la forma de pago (propone el precio de esa forma como monto, que se puede cambiar), la fecha (hoy por defecto, no puede ser futura) y una nota opcional, con "Guardar". Una cuota pagada dice cuánto, cómo, cuándo y quién lo cargó, con "Deshacer pago" (con confirmación).
 - **En el calendario:** en el detalle de una clase, los alumnos fijos dicen "Alumno fijo". Quitar a uno de esa clase libera su lugar solo en esa fecha.
 
 ### Servicios

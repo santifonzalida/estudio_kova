@@ -53,7 +53,29 @@ const ANA: AlumnoPilates = {
   desde: '2026-12-01',
   hasta: null,
   horarios: [{ serieId: 1, diaSemana: 1, hora: '18:00', duracionMin: 50, profesional: lucia }],
+  cuotas: {
+    delMes: {
+      id: 'q1',
+      periodo: '2026-12-01',
+      estado: 'PAGADA',
+      vence: '2026-12-10',
+      precioEfectivo: 30000,
+      precioTransferencia: 33000,
+    },
+    vencidas: 0,
+  },
 };
+const conCuota = (
+  id: string,
+  nombre: string,
+  estado: 'PENDIENTE' | 'VENCIDA',
+  vencidas: number,
+): AlumnoPilates => ({
+  ...ANA,
+  id,
+  cliente: { ...ANA.cliente, id: `c-${id}`, nombre },
+  cuotas: { delMes: { ...ANA.cuotas.delMes!, estado, vence: '2026-12-20' }, vencidas },
+});
 
 describe('AlumnosPilates', () => {
   let fixture: ComponentFixture<AlumnosPilates>;
@@ -96,6 +118,75 @@ describe('AlumnosPilates', () => {
     expect(t).toContain('1 de 6 lugares fijos ocupados');
     expect(t).toContain('Completo (2 alumnos fijos)');
     expect(horario('Viernes 09:00').disabled).toBe(true);
+    http.verify();
+  });
+
+  it('marca cómo está cada alumno con las cuotas y filtra por eso', async () => {
+    await setup([
+      ANA,
+      conCuota('i2', 'Bea', 'PENDIENTE', 0),
+      conCuota('i3', 'Caro', 'VENCIDA', 1),
+      conCuota('i4', 'Dani', 'PENDIENTE', 2),
+    ]);
+    const t = texto(fixture).replace(/\s+/g, ' ');
+    expect(t).toContain('Al día');
+    expect(t).toContain('Pendiente · vence el 20/12');
+    expect(t).toContain('Cuota vencida');
+    expect(t).toContain('2 cuotas vencidas');
+
+    const pestania = (inicio: string) =>
+      [...el().querySelectorAll<HTMLButtonElement>('[role=tab]')].find((b) =>
+        b.textContent!.trim().startsWith(inicio),
+      )!;
+    expect(pestania('Todos').textContent).toContain('4');
+    expect(pestania('Al día').textContent).toContain('1');
+    expect(pestania('Pendientes').textContent).toContain('1');
+    expect(pestania('Vencidas').textContent).toContain('2');
+
+    pestania('Vencidas').click();
+    await fixture.whenStable();
+    const nombres = [...el().querySelectorAll('li .font-semibold')].map((x) =>
+      x.textContent!.trim(),
+    );
+    expect(nombres).toEqual(['Caro Bravo', 'Dani Bravo']);
+    expect(pestania('Vencidas').getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('abre los pagos del alumno y recarga la lista al registrar uno', async () => {
+    await setup();
+    el().querySelector<HTMLButtonElement>('[aria-label="Pagos de Ana Bravo"]')!.click();
+    await fixture.whenStable();
+    http.expectOne('/api/admin/pilates/alumnos/i1/cuotas').flush([
+      {
+        id: 'q1',
+        periodo: '2026-12-01',
+        clasesSemanales: 1,
+        clasesMes: 5,
+        clasesCobradas: 5,
+        precioEfectivo: 30000,
+        precioTransferencia: 33000,
+        vence: '2026-12-10',
+        estado: 'PENDIENTE',
+        pago: null,
+      },
+    ]);
+    await fixture.whenStable();
+    expect(texto(fixture)).toContain('Diciembre 2026');
+    expect(el().querySelector('#a-nombre')).toBeNull();
+
+    boton(fixture, 'Registrar pago').click();
+    await fixture.whenStable();
+    el().querySelector('form')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    http.expectOne('/api/admin/pilates/cuotas/q1/pago').flush({});
+    await fixture.whenStable();
+    http.expectOne('/api/admin/pilates/alumnos/i1/cuotas').flush([]);
+    cargar();
+    await fixture.whenStable();
+
+    boton(fixture, 'Cerrar').click();
+    await fixture.whenStable();
+    expect(el().querySelector('#a-nombre')).not.toBeNull();
     http.verify();
   });
 

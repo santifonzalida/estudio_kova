@@ -15,6 +15,7 @@ import {
   ClaseDetalle,
   ClaseResumen,
   ClienteAdmin,
+  CuotaAdmin,
   DatosAlumno,
   FichaCliente,
   FiltroAlumnos,
@@ -25,6 +26,7 @@ import {
   NuevaClase,
   NuevoBloqueo,
   NuevoTurno,
+  PagoCuota,
   PlanPilates,
   PrecioPlan,
   ProfesionalAdmin,
@@ -131,6 +133,18 @@ export class AdminApi {
       `${API}/pilates/alumnos/${id}/baja`,
       hasta ? { hasta } : {},
     );
+  }
+
+  cuotasDeAlumno(id: string): Observable<CuotaAdmin[]> {
+    return this.http.get<CuotaAdmin[]>(`${API}/pilates/alumnos/${id}/cuotas`);
+  }
+
+  registrarPago(cuotaId: string, pago: PagoCuota): Observable<CuotaAdmin> {
+    return this.http.post<CuotaAdmin>(`${API}/pilates/cuotas/${cuotaId}/pago`, pago);
+  }
+
+  deshacerPago(cuotaId: string): Observable<CuotaAdmin> {
+    return this.http.delete<CuotaAdmin>(`${API}/pilates/cuotas/${cuotaId}/pago`);
   }
 
   planesPilates(): Observable<PlanPilates[]> {

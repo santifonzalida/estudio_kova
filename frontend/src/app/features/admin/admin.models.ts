@@ -223,6 +223,49 @@ export interface AlumnoPilates {
   desde: string;
   hasta: string | null;
   horarios: Omit<HorarioPilates, 'cupo' | 'inscriptos'>[];
+  cuotas: ResumenCuotas;
+}
+
+export type EstadoCuota = 'PAGADA' | 'PENDIENTE' | 'VENCIDA';
+export type MedioPago = 'EFECTIVO' | 'TRANSFERENCIA';
+
+/** La cuota de un mes de un alumno de Pilates. */
+export interface CuotaAdmin {
+  id: string;
+  /** Primer día del mes (YYYY-MM-01). */
+  periodo: string;
+  clasesSemanales: number;
+  /** Clases del mes completo y las que se cobran (menos, el primer mes). */
+  clasesMes: number;
+  clasesCobradas: number;
+  precioEfectivo: number | null;
+  precioTransferencia: number | null;
+  vence: string;
+  estado: EstadoCuota;
+  pago: {
+    fecha: string;
+    medio: MedioPago;
+    monto: number;
+    nota: string | null;
+    registradoPor: string | null;
+  } | null;
+}
+
+export interface ResumenCuotas {
+  /** La cuota del mes en curso (null si no tiene). */
+  delMes: Pick<
+    CuotaAdmin,
+    'id' | 'periodo' | 'estado' | 'vence' | 'precioEfectivo' | 'precioTransferencia'
+  > | null;
+  /** Cuotas vencidas sin pagar, de cualquier mes. */
+  vencidas: number;
+}
+
+export interface PagoCuota {
+  medio: MedioPago;
+  monto: number;
+  fecha?: string;
+  nota?: string;
 }
 
 /** Una serie semanal con sus datos, para "Editar todas las semanas". */
