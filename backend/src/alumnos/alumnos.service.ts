@@ -31,6 +31,7 @@ import {
   CrearAlumnoDto,
   EditarAlumnoDto,
 } from './dto/alumno.dto';
+import { CuotasService, ResumenCuotas } from './cuotas.service';
 import { Inscripcion } from './entities/inscripcion.entity';
 import {
   cancelarReservasFijas,
@@ -79,6 +80,7 @@ export interface AlumnoPilates {
   desde: string;
   hasta: string | null;
   horarios: Omit<HorarioPilates, 'cupo' | 'inscriptos'>[];
+  cuotas: ResumenCuotas;
 }
 
 export interface AlumnoGuardado {
@@ -93,6 +95,7 @@ export class AlumnosService {
 
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
+    private readonly cuotas: CuotasService,
     config: ConfigService,
   ) {
     this.tz = config.get<string>('STUDIO_TIMEZONE', DEFAULT_TZ);
@@ -132,7 +135,8 @@ export class AlumnosService {
       .orderBy('c.apellido', 'ASC')
       .addOrderBy('c.nombre', 'ASC')
       .getMany();
-    return inscripciones.map((i) => this.toAlumno(i));
+    const cuotas = await this.cuotas.resumen(inscripciones.map((i) => i.id));
+    return inscripciones.map((i) => this.toAlumno(i, cuotas.get(i.id)!));
   }
 
   async crear(dto: CrearAlumnoDto): Promise<AlumnoGuardado> {
@@ -173,6 +177,7 @@ export class AlumnosService {
         inscripcion,
         series.map((s) => s.id),
       );
+      await this.cuotas.generar(m, [inscripcion.id]);
       return { id: inscripcion.id, omitidas };
     });
     return this.guardado(id, omitidas);
@@ -254,6 +259,7 @@ export class AlumnosService {
         throw new ConflictException('El alumno ya estaba dado de baja');
       }
       await m.update(Inscripcion, id, { hasta });
+      await this.cuotas.borrarPosteriores(m, id, hasta);
       await cancelarReservasFijas(m, id, {
         despuesDe: localToUtc(sumarDias(hasta, 1), '00:00', this.tz),
       });
@@ -277,7 +283,8 @@ export class AlumnosService {
       .where('i.id = :id', { id })
       .getOne();
     if (!i) throw new NotFoundException('Alumno no encontrado');
-    return this.toAlumno(i);
+    const cuotas = await this.cuotas.resumen([id]);
+    return this.toAlumno(i, cuotas.get(id)!);
   }
 
   private async guardado(
@@ -475,7 +482,7 @@ export class AlumnosService {
     };
   }
 
-  private toAlumno(i: Inscripcion): AlumnoPilates {
+  private toAlumno(i: Inscripcion, cuotas: ResumenCuotas): AlumnoPilates {
     return {
       id: i.id,
       cliente: {
@@ -492,6 +499,7 @@ export class AlumnosService {
       },
       desde: i.desde,
       hasta: i.hasta,
+      cuotas,
       horarios: i.series
         .map((s) => this.horario(s))
         .sort((a, b) =>

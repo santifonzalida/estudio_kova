@@ -4,7 +4,9 @@ import {
   ArrayNotEmpty,
   ArrayUnique,
   IsArray,
+  IsEnum,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   Matches,
@@ -15,6 +17,7 @@ import {
 } from 'class-validator';
 import { CreateClienteDto } from '../../clientes/dto/cliente.dto';
 import { FECHA_REGEX, HORA_REGEX } from '../../common/fecha';
+import { MedioPago } from '../entities/cuota.entity';
 
 /** "+ Nuevo alumno": sus datos, el plan y un horario fijo por clase semanal. */
 export class CrearAlumnoDto extends CreateClienteDto {
@@ -86,4 +89,25 @@ export class EditarSerieDto {
   @IsString()
   @MaxLength(100)
   sala?: string | null;
+}
+
+export class RegistrarPagoDto {
+  @IsEnum(MedioPago)
+  medio: MedioPago;
+
+  /** Lo que se cobró: puede diferir del precio (descuentos). */
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99_999_999)
+  monto: number;
+
+  /** Fecha del pago (YYYY-MM-DD). Sin valor, hoy. */
+  @IsOptional()
+  @Matches(FECHA_REGEX, { message: 'fecha debe tener formato YYYY-MM-DD' })
+  fecha?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  nota?: string;
 }

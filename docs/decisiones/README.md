@@ -21,6 +21,7 @@ Cada archivo explica **una** decisión de arquitectura o de producto que no se d
 | [0015](0015-una-sola-clase-de-pilates.md) | Manejar Pilates como una sola clase, fuera de Servicios | Aceptada |
 | [0016](0016-alumnos-con-horario-fijo.md) | Dar a cada alumno de Pilates sus reservas fijas como filas | Aceptada |
 | [0017](0017-editar-series-completas.md) | Editar una serie completa: los fijos se mueven, las sueltas se cancelan | Aceptada |
+| [0018](0018-cuotas-mensuales.md) | Generar una cuota por mes con el precio del momento | Aceptada |
 
 ## Cómo agregar una
 

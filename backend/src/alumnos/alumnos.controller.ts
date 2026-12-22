@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -10,14 +11,20 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { RequirePermissions } from '../auth/decorators/auth.decorators';
+import {
+  CurrentUser,
+  RequirePermissions,
+} from '../auth/decorators/auth.decorators';
+import { AuthUser } from '../auth/auth.types';
 import { PERMISSIONS } from '../roles/roles.constants';
 import { AlumnosService } from './alumnos.service';
+import { CuotasService } from './cuotas.service';
 import {
   BajaAlumnoDto,
   CrearAlumnoDto,
   EditarAlumnoDto,
   EditarSerieDto,
+  RegistrarPagoDto,
 } from './dto/alumno.dto';
 import { SeriesService } from './series.service';
 
@@ -27,7 +34,33 @@ export class AlumnosAdminController {
   constructor(
     private readonly alumnos: AlumnosService,
     private readonly series: SeriesService,
+    private readonly cuotas: CuotasService,
   ) {}
+
+  // ---------- Cuotas ----------
+
+  @RequirePermissions(PERMISSIONS.CLASES_READ)
+  @Get('alumnos/:id/cuotas')
+  cuotasDeAlumno(@Param('id', ParseUUIDPipe) id: string) {
+    return this.cuotas.deAlumno(id);
+  }
+
+  @RequirePermissions(PERMISSIONS.CLASES_WRITE)
+  @Post('cuotas/:id/pago')
+  @HttpCode(HttpStatus.OK)
+  registrarPago(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RegistrarPagoDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.cuotas.registrarPago(id, dto, user.id);
+  }
+
+  @RequirePermissions(PERMISSIONS.CLASES_WRITE)
+  @Delete('cuotas/:id/pago')
+  deshacerPago(@Param('id', ParseUUIDPipe) id: string) {
+    return this.cuotas.deshacerPago(id);
+  }
 
   @RequirePermissions(PERMISSIONS.CLASES_READ)
   @Get('series/:id')

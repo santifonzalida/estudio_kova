@@ -433,6 +433,33 @@ describe('Áreas, usuarios y agenda (integración HTTP)', () => {
           },
         )
         .expect(400);
+      const nadie = `${'0'.repeat(8)}-0000-4000-8000-${'0'.repeat(12)}`;
+      await pil.get(`admin/pilates/alumnos/${nadie}/cuotas`).expect(404);
+      await pil
+        .post(`admin/pilates/cuotas/${nadie}/pago`, {
+          medio: 'EFECTIVO',
+          monto: -1,
+        })
+        .expect(400);
+      await pil
+        .post(`admin/pilates/cuotas/${nadie}/pago`, {
+          medio: 'CHEQUE',
+          monto: 1,
+        })
+        .expect(400);
+      await pil
+        .post(`admin/pilates/cuotas/${nadie}/pago`, {
+          medio: 'EFECTIVO',
+          monto: 1,
+        })
+        .expect(404);
+      await tur.get(`admin/pilates/alumnos/${nadie}/cuotas`).expect(403);
+      await tur
+        .post(`admin/pilates/cuotas/${nadie}/pago`, {
+          medio: 'EFECTIVO',
+          monto: 1,
+        })
+        .expect(403);
       await tur.get('admin/pilates/alumnos').expect(403);
       await tur.get('admin/pilates/horarios').expect(403);
       await tur.post('admin/pilates/alumnos', alta).expect(403);

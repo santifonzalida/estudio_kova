@@ -21,7 +21,13 @@ import {
   Reserva,
 } from '../src/reservas/entities/reserva.entity';
 import { ReservasService } from '../src/reservas/reservas.service';
+import { CuotasService } from '../src/alumnos/cuotas.service';
+import { periodoDe, periodoSiguiente } from '../src/alumnos/cuotas.util';
+import { Cuota, MedioPago } from '../src/alumnos/entities/cuota.entity';
 import { SeriesService } from '../src/alumnos/series.service';
+import { PlanPilates } from '../src/catalogo/entities/plan-pilates.entity';
+import { User } from '../src/users/entities/user.entity';
+import { UsersService } from '../src/users/users.service';
 import { crearAppDePrueba, limpiar, NotificadorFalso } from './setup-int';
 
 const TZ = 'America/Argentina/Buenos_Aires';
@@ -33,6 +39,7 @@ describe('Alumnos de Pilates (integración con Postgres)', () => {
   let clases: ClasesService;
   let reservas: ReservasService;
   let series: SeriesService;
+  let cuotas: CuotasService;
   let notificador: NotificadorFalso;
   let servicioId: number;
   let profesionalId: number;
@@ -72,6 +79,7 @@ describe('Alumnos de Pilates (integración con Postgres)', () => {
   beforeAll(async () => {
     ({ app, ds, notificador } = await crearAppDePrueba());
     series = app.get(SeriesService);
+    cuotas = app.get(CuotasService);
     alumnos = app.get(AlumnosService);
     clases = app.get(ClasesService);
     reservas = app.get(ReservasService);
@@ -449,6 +457,184 @@ describe('Alumnos de Pilates (integración con Postgres)', () => {
         },
       });
       expect(activas.every((x) => x.profesionalId === otra.id)).toBe(true);
+    });
+  });
+
+  describe('cuotas', () => {
+    const EMAIL = 'cobra@cuotas.test';
+    let usuarioId: string;
+
+    beforeAll(async () => {
+      await ds.getRepository(User).delete({ email: EMAIL });
+      usuarioId = (
+        await app.get(UsersService).create(
+          {
+            email: EMAIL,
+            password: 'clave-de-prueba-123',
+            nombre: 'Caja',
+            apellido: 'Estudio',
+          },
+          [],
+        )
+      ).id;
+    });
+
+    afterAll(async () => {
+      await ds.getRepository(User).delete({ email: EMAIL });
+    });
+
+    const precios = (
+      clases: number,
+      efectivo: number | null,
+      transferencia: number | null,
+    ) =>
+      ds
+        .getRepository(PlanPilates)
+        .update(
+          { clasesSemanales: clases },
+          { precioEfectivo: efectivo, precioTransferencia: transferencia },
+        );
+
+    /**
+     * Alumno que empezó hace 31 días (siempre en el mes anterior), con un
+     * horario en el mismo día de la semana en que empezó: ese mes le queda al
+     * menos una clase.
+     */
+    async function alumnoDeHaceUnMes() {
+      await precios(1, 30000, 33000);
+      // hoy - 31 cae el mismo día de la semana que hoy + 4.
+      const a = await serie({ dias: 4 });
+      const desde = sumarDias(hoy(), -31);
+      const { alumno } = await alumnos.crear({
+        ...persona(1),
+        clasesSemanales: 1,
+        serieIds: [a],
+        desde,
+      });
+      return { alumno, desde, serieId: a };
+    }
+
+    it('al inscribir crea las cuotas desde que empezó: el primer mes proporcional', async () => {
+      const { alumno, desde } = await alumnoDeHaceUnMes();
+      const lista = await cuotas.deAlumno(alumno.id);
+      expect(lista.map((c) => c.periodo)).toEqual([
+        periodoDe(hoy()),
+        periodoDe(desde),
+      ]);
+      const [actual, primera] = lista;
+
+      // El mes en curso es completo: el precio del plan y vence el 10.
+      expect(actual).toMatchObject({
+        clasesSemanales: 1,
+        precioEfectivo: 30000,
+        precioTransferencia: 33000,
+        vence: `${hoy().slice(0, 8)}10`,
+        pago: null,
+      });
+      expect(actual.clasesCobradas).toBe(actual.clasesMes);
+      expect(actual.estado).toBe(
+        hoy() > actual.vence ? 'VENCIDA' : 'PENDIENTE',
+      );
+
+      // El primero es proporcional y ya venció.
+      expect(primera.clasesCobradas).toBeGreaterThan(0);
+      expect(primera.clasesCobradas).toBeLessThanOrEqual(primera.clasesMes);
+      expect(primera.precioEfectivo).toBe(
+        Math.round((30000 * primera.clasesCobradas) / primera.clasesMes),
+      );
+      expect(primera.vence).toBe(
+        desde.slice(8) > '10' ? desde : `${desde.slice(0, 8)}10`,
+      );
+      expect(primera.estado).toBe('VENCIDA');
+
+      const [enLista] = await alumnos.listar();
+      expect(enLista.cuotas).toMatchObject({
+        delMes: { id: actual.id, estado: actual.estado },
+        vencidas: actual.estado === 'VENCIDA' ? 2 : 1,
+      });
+    });
+
+    it('registra el pago con el monto que se cobró y lo puede deshacer', async () => {
+      const { alumno } = await alumnoDeHaceUnMes();
+      const [, primera] = await cuotas.deAlumno(alumno.id);
+
+      const paga = await cuotas.registrarPago(
+        primera.id,
+        { medio: MedioPago.EFECTIVO, monto: 1000, nota: ' Descuento hermana ' },
+        usuarioId,
+      );
+      expect(paga).toMatchObject({
+        estado: 'PAGADA',
+        pago: {
+          fecha: hoy(),
+          medio: 'EFECTIVO',
+          monto: 1000,
+          nota: 'Descuento hermana',
+          registradoPor: 'Caja Estudio',
+        },
+      });
+      await expect(
+        cuotas.registrarPago(
+          primera.id,
+          { medio: MedioPago.EFECTIVO, monto: 1 },
+          usuarioId,
+        ),
+      ).rejects.toMatchObject({ status: 409 });
+      await expect(
+        cuotas.registrarPago(
+          (await cuotas.deAlumno(alumno.id))[0].id,
+          {
+            medio: MedioPago.TRANSFERENCIA,
+            monto: 1,
+            fecha: sumarDias(hoy(), 1),
+          },
+          usuarioId,
+        ),
+      ).rejects.toMatchObject({ status: 400 });
+
+      const deshecha = await cuotas.deshacerPago(primera.id);
+      expect(deshecha).toMatchObject({ estado: 'VENCIDA', pago: null });
+      await expect(cuotas.deshacerPago(primera.id)).rejects.toMatchObject({
+        status: 409,
+      });
+    });
+
+    it('los cambios de precio o de plan no cambian las cuotas ya creadas', async () => {
+      const { alumno } = await alumnoDeHaceUnMes();
+      const antes = await cuotas.deAlumno(alumno.id);
+
+      await precios(1, 99999, 99999);
+      await precios(2, 50000, 55000);
+      const otra = await serie({ dias: 5, hora: '10:00' });
+      await alumnos.editar(alumno.id, {
+        clasesSemanales: 2,
+        serieIds: [alumno.horarios[0].serieId, otra],
+      });
+      await cuotas.generarDelMes();
+
+      expect(await cuotas.deAlumno(alumno.id)).toEqual(antes);
+      expect(await ds.getRepository(Cuota).count()).toBe(2);
+    });
+
+    it('la baja borra las cuotas sin pagar de los meses siguientes', async () => {
+      const { alumno } = await alumnoDeHaceUnMes();
+      // Una cuota del mes que viene (como si ya se hubiera generado).
+      await ds.getRepository(Cuota).insert({
+        inscripcionId: alumno.id,
+        periodo: periodoSiguiente(periodoDe(hoy())),
+        clasesSemanales: 1,
+        clasesMes: 4,
+        clasesCobradas: 4,
+        precioEfectivo: 30000,
+        precioTransferencia: 33000,
+        vence: `${periodoSiguiente(periodoDe(hoy())).slice(0, 8)}10`,
+      });
+      await alumnos.baja(alumno.id, {});
+      const quedan = await cuotas.deAlumno(alumno.id);
+      expect(quedan.map((c) => c.periodo)).toEqual([
+        periodoDe(hoy()),
+        periodoDe(sumarDias(hoy(), -31)),
+      ]);
     });
   });
 });
